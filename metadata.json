@@ -1,0 +1,8 @@
+{
+  "name": "UNIVERSAL TV",
+  "description": "IPTV streaming player with M3U playlist parsing, Xtream Codes API integration, live EPG program guide, and parental control protection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

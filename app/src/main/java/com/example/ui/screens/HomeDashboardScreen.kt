@@ -1,0 +1,977 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.MovieCreation
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwitchAccount
+import androidx.compose.material.icons.filled.Theaters
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.example.data.local.ChannelEntity
+import com.example.data.local.ContentType
+import com.example.data.local.PlaylistSourceEntity
+import com.example.ui.components.BroadcastBackground
+import com.example.ui.components.UniversalTvLogo
+import com.example.ui.components.formatExpirationDate
+import com.example.ui.components.formatRelativeTime
+import com.example.ui.components.tvFocusHighlight
+import com.example.ui.theme.BroadcastBlue
+import com.example.ui.theme.ElectricCyan
+import com.example.ui.theme.LiveBlueEnd
+import com.example.ui.theme.LiveBlueStart
+import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.LockRose
+import com.example.ui.theme.MoviesCrimson
+import com.example.ui.theme.MoviesCrimsonDark
+import com.example.ui.theme.NavyBorder
+import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavySurfaceElevated
+import com.example.ui.theme.SeriesAmber
+import com.example.ui.theme.SeriesAmberDark
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.viewmodel.SyncState
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun HomeDashboardScreen(
+    activeSource: PlaylistSourceEntity?,
+    currentTimeMs: Long,
+    liveCount: Int,
+    movieCount: Int,
+    seriesCount: Int,
+    featuredItems: List<ChannelEntity>,
+    syncState: SyncState,
+    onOpenLiveTv: () -> Unit,
+    onOpenMovies: () -> Unit,
+    onOpenSeries: () -> Unit,
+    onRefreshType: (String) -> Unit,
+    onOpenMasterSearch: () -> Unit,
+    onOpenEpgGuide: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenAccountInfo: () -> Unit,
+    onOpenWatchlistHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenPlaylistManager: () -> Unit,
+    onOpenAddSource: () -> Unit,
+    onFeaturedClick: (ChannelEntity) -> Unit
+) {
+    val timeStr = remember(currentTimeMs) {
+        SimpleDateFormat("hh:mm a", Locale.US).format(Date(currentTimeMs))
+    }
+    val dateStr = remember(currentTimeMs) {
+        SimpleDateFormat("MMMM dd, yyyy", Locale.US).format(Date(currentTimeMs))
+    }
+
+    BroadcastBackground {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
+            val isWide = maxWidth >= 600.dp
+
+            Column(modifier = Modifier.fillMaxSize()) {
+                // --- TOP BAR ---
+                DashboardTopBar(
+                    isWide = isWide,
+                    timeStr = timeStr,
+                    dateStr = dateStr,
+                    onOpenMasterSearch = onOpenMasterSearch,
+                    onOpenEpgGuide = onOpenEpgGuide,
+                    onOpenNotifications = onOpenNotifications,
+                    onOpenAccountInfo = onOpenAccountInfo,
+                    onOpenWatchlistHistory = onOpenWatchlistHistory,
+                    onOpenSettings = onOpenSettings,
+                    onOpenPlaylistManager = onOpenPlaylistManager
+                )
+
+                // Sync Progress Banner
+                AnimatedVisibility(visible = syncState is SyncState.Syncing || syncState is SyncState.Error) {
+                    Column(modifier = Modifier.padding(top = 6.dp)) {
+                        when (syncState) {
+                            is SyncState.Syncing -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = syncState.message,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = ElectricCyan,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                LinearProgressIndicator(
+                                    color = ElectricCyan,
+                                    trackColor = NavySurfaceElevated,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(3.dp)
+                                        .clip(CircleShape)
+                                )
+                            }
+                            is SyncState.Error -> {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = LockRose.copy(alpha = 0.2f),
+                                    border = BorderStroke(1.dp, LockRose),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = syncState.message,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextPrimary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // --- MAIN DASHBOARD BENTO GRID ---
+                if (isWide) {
+                    // Wide / Landscape / Tablet layout matching the attached screenshot!
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        // Left Column: Tall LIVE TV Hero Card
+                        LiveTvHeroCard(
+                            channelCount = liveCount,
+                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedLiveAt ?: 0L),
+                            onClick = onOpenLiveTv,
+                            onRefresh = { onRefreshType(ContentType.LIVE) },
+                            modifier = Modifier
+                                .weight(0.28f)
+                                .fillMaxHeight()
+                        )
+
+                        // Middle Column: Stacked MOVIES (Crimson) + SERIES (Amber) Split Cards
+                        Column(
+                            modifier = Modifier
+                                .weight(0.38f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            SplitMediaCategoryCard(
+                                title = "MOVIES",
+                                count = movieCount,
+                                lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                                accentStart = MoviesCrimson,
+                                accentEnd = MoviesCrimsonDark,
+                                icon = Icons.Filled.MovieCreation,
+                                onClick = onOpenMovies,
+                                onRefresh = { onRefreshType(ContentType.MOVIE) },
+                                tag = "movies_card",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+
+                            SplitMediaCategoryCard(
+                                title = "SERIES",
+                                count = seriesCount,
+                                lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                                accentStart = SeriesAmber,
+                                accentEnd = SeriesAmberDark,
+                                icon = Icons.Filled.Theaters,
+                                onClick = onOpenSeries,
+                                onRefresh = { onRefreshType(ContentType.SERIES) },
+                                tag = "series_card",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+
+                        // Right Column: Featured Spotlight Carousel Card
+                        FeaturedSpotlightCard(
+                            activeSource = activeSource,
+                            featuredItems = featuredItems,
+                            onFeaturedClick = onFeaturedClick,
+                            onAddSourceClick = onOpenAddSource,
+                            modifier = Modifier
+                                .weight(0.34f)
+                                .fillMaxHeight()
+                        )
+                    }
+                } else {
+                    // Adaptive Portrait Phone Layout
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Master Search pill on compact portrait
+                        Surface(
+                            onClick = onOpenMasterSearch,
+                            shape = RoundedCornerShape(14.dp),
+                            color = NavySurface,
+                            border = BorderStroke(1.dp, NavyBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("portrait_master_search_button")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Filled.Search, contentDescription = null, tint = ElectricCyan)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Master Search — Channels, Movies, Series & EPG",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        LiveTvHeroCard(
+                            channelCount = liveCount,
+                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedLiveAt ?: 0L),
+                            onClick = onOpenLiveTv,
+                            onRefresh = { onRefreshType(ContentType.LIVE) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(190.dp)
+                        )
+
+                        SplitMediaCategoryCard(
+                            title = "MOVIES",
+                            count = movieCount,
+                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                            accentStart = MoviesCrimson,
+                            accentEnd = MoviesCrimsonDark,
+                            icon = Icons.Filled.MovieCreation,
+                            onClick = onOpenMovies,
+                            onRefresh = { onRefreshType(ContentType.MOVIE) },
+                            tag = "movies_card",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(145.dp)
+                        )
+
+                        SplitMediaCategoryCard(
+                            title = "SERIES",
+                            count = seriesCount,
+                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                            accentStart = SeriesAmber,
+                            accentEnd = SeriesAmberDark,
+                            icon = Icons.Filled.Theaters,
+                            onClick = onOpenSeries,
+                            onRefresh = { onRefreshType(ContentType.SERIES) },
+                            tag = "series_card",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(145.dp)
+                        )
+
+                        FeaturedSpotlightCard(
+                            activeSource = activeSource,
+                            featuredItems = featuredItems,
+                            onFeaturedClick = onFeaturedClick,
+                            onAddSourceClick = onOpenAddSource,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // --- BOTTOM STATUS BAR (matches reference screenshot) ---
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val expirationText = when {
+                        activeSource == null -> "No Playlist"
+                        activeSource.expirationEpochSec != null -> formatExpirationDate(activeSource.expirationEpochSec)
+                        else -> activeSource.accountStatus
+                    }
+                    Text(
+                        text = "Expiration : $expirationText",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Logged in : ${activeSource?.username?.ifBlank { activeSource.name } ?: "Not Connected"}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardTopBar(
+    isWide: Boolean,
+    timeStr: String,
+    dateStr: String,
+    onOpenMasterSearch: () -> Unit,
+    onOpenEpgGuide: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenAccountInfo: () -> Unit,
+    onOpenWatchlistHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenPlaylistManager: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        UniversalTvLogo(compact = !isWide)
+
+        if (isWide) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = timeStr,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
+                )
+                Text(
+                    text = dateStr,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                Surface(
+                    onClick = onOpenMasterSearch,
+                    shape = RoundedCornerShape(10.dp),
+                    color = NavySurface.copy(alpha = 0.85f),
+                    border = BorderStroke(1.dp, NavyBorder),
+                    modifier = Modifier
+                        .height(40.dp)
+                        .testTag("master_search_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = "Master Search",
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Master Search",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = TextPrimary
+                        )
+                    }
+                }
+            }
+        }
+
+        // Right Action Icons (matching reference layout)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (isWide) 4.dp else 0.dp)
+        ) {
+            HeaderIconButton(
+                icon = Icons.Filled.GridView,
+                contentDescription = "EPG Guide",
+                tag = "epg_nav_button",
+                onClick = onOpenEpgGuide
+            )
+            HeaderIconButton(
+                icon = Icons.Filled.Notifications,
+                contentDescription = "Notifications",
+                tag = "notifications_button",
+                onClick = onOpenNotifications
+            )
+            HeaderIconButton(
+                icon = Icons.Filled.Person,
+                contentDescription = "Account Info",
+                tag = "account_info_button",
+                onClick = onOpenAccountInfo
+            )
+            HeaderIconButton(
+                icon = Icons.Filled.Videocam,
+                contentDescription = "Watchlist & History",
+                tag = "history_nav_button",
+                onClick = onOpenWatchlistHistory
+            )
+            HeaderIconButton(
+                icon = Icons.Filled.Settings,
+                contentDescription = "Settings & Parental Control",
+                tag = "settings_nav_button",
+                onClick = onOpenSettings
+            )
+            HeaderIconButton(
+                icon = Icons.Filled.SwitchAccount,
+                contentDescription = "Switch Playlist",
+                tag = "playlists_nav_button",
+                onClick = onOpenPlaylistManager
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tag: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(48.dp)
+            .testTag(tag)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = TextPrimary,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+}
+
+@Composable
+private fun LiveTvHeroCard(
+    channelCount: Int,
+    lastUpdated: String,
+    onClick: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.35f)),
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
+            .testTag("live_tv_card")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF153E99),
+                            LiveBlueStart,
+                            LiveBlueEnd
+                        )
+                    )
+                )
+        ) {
+            // Custom Broadcast Stadium Arc Graphics
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0x4000D4FF), Color.Transparent),
+                        center = Offset(size.width * 0.5f, size.height * 0.32f),
+                        radius = size.maxDimension * 0.55f
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.32f),
+                    radius = size.maxDimension * 0.55f
+                )
+                drawCircle(
+                    color = Color(0x18FFFFFF),
+                    radius = size.minDimension * 0.42f,
+                    center = Offset(size.width * 0.5f, size.height * 0.38f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                )
+                drawCircle(
+                    color = Color(0x1200D4FF),
+                    radius = size.minDimension * 0.62f,
+                    center = Offset(size.width * 0.5f, size.height * 0.38f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+                )
+            }
+
+            // Top Channel Count Badge
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(LiveEmerald)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (channelCount > 0) "$channelCount CHANNELS" else "BROADCAST",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = ElectricCyan
+                )
+            }
+
+            // Center Icon + LIVE TV Title
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.LiveTv,
+                    contentDescription = null,
+                    tint = TextPrimary.copy(alpha = 0.9f),
+                    modifier = Modifier.size(54.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "LIVE TV",
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.5.sp
+                    ),
+                    color = TextPrimary
+                )
+            }
+
+            // Bottom Metadata + Refresh Button
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC040B1E)))
+                    )
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Last updated: $lastUpdated",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                RefreshSquareButton(
+                    onClick = onRefresh,
+                    contentDescription = "Refresh Live TV",
+                    tag = "refresh_live_button"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplitMediaCategoryCard(
+    title: String,
+    count: Int,
+    lastUpdated: String,
+    accentStart: Color,
+    accentEnd: Color,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    onRefresh: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, accentStart.copy(alpha = 0.45f)),
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
+            .testTag(tag)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                // Left Dark Atmospheric Scene Backdrop
+                Box(
+                    modifier = Modifier
+                        .weight(0.55f)
+                        .fillMaxHeight()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(Color(0xFF0A142D), Color(0xFF14244E))
+                            )
+                        )
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(accentStart.copy(alpha = 0.25f), Color.Transparent),
+                                center = Offset(size.width * 0.45f, size.height * 0.45f),
+                                radius = size.maxDimension * 0.7f
+                            ),
+                            center = Offset(size.width * 0.45f, size.height * 0.45f),
+                            radius = size.maxDimension * 0.7f
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = if (count > 0) "$count TITLES" else "ON DEMAND",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = accentStart
+                        )
+                    }
+                }
+
+                // Right Vibrant Solid Accent Panel (Red for MOVIES, Amber for SERIES)
+                Box(
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .fillMaxHeight()
+                        .background(
+                            Brush.verticalGradient(listOf(accentStart, accentEnd))
+                        )
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
+                        ),
+                        color = TextPrimary,
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = TextPrimary.copy(alpha = 0.92f),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(top = 8.dp)
+                            .size(44.dp)
+                    )
+                }
+            }
+
+            // Bottom Bar overlay across card
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC060C1A)))
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Last updated: $lastUpdated",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextPrimary.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                RefreshSquareButton(
+                    onClick = onRefresh,
+                    contentDescription = "Refresh $title",
+                    tag = "refresh_${title.lowercase()}_button"
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeaturedSpotlightCard(
+    activeSource: PlaylistSourceEntity?,
+    featuredItems: List<ChannelEntity>,
+    onFeaturedClick: (ChannelEntity) -> Unit,
+    onAddSourceClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var activeIndex by remember(featuredItems.size) { mutableIntStateOf(0) }
+    LaunchedEffect(featuredItems) {
+        if (featuredItems.size > 1) {
+            while (true) {
+                delay(5000L)
+                activeIndex = (activeIndex + 1) % featuredItems.size
+            }
+        }
+    }
+
+    val currentItem = featuredItems.getOrNull(activeIndex)
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, NavyBorder),
+        color = NavySurface,
+        shadowElevation = 8.dp,
+        modifier = modifier.testTag("featured_spotlight_card")
+    ) {
+        if (activeSource == null || currentItem == null) {
+            // Welcome & Quick Connect Card when no playlist is added yet
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0xFF142C6B), Color(0xFF0A1533))
+                        )
+                    )
+                    .padding(18.dp)
+            ) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(ElectricCyan.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Router,
+                            contentDescription = null,
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = if (activeSource == null) "Connect IPTV Source" else "Playlist Connected",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = if (activeSource == null) {
+                            "Sign in with Xtream Codes or load an M3U playlist & XMLTV EPG guide."
+                        } else {
+                            "Sync channels or tap Live TV, Movies, or Series to browse."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = onAddSourceClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("home_add_source_button")
+                    ) {
+                        Text("Add Xtream / M3U", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { onFeaturedClick(currentItem) }
+            ) {
+                if (currentItem.logoUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = currentItem.logoUrl,
+                        contentDescription = currentItem.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(listOf(Color(0xFF1A3A8A), Color(0xFF09132E)))
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tv,
+                            contentDescription = null,
+                            tint = ElectricCyan.copy(alpha = 0.5f),
+                            modifier = Modifier.size(72.dp)
+                        )
+                    }
+                }
+
+                // Bottom Poster Scrim + Title + Carousel Dots (matches reference screenshot!)
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xE6040A18), Color(0xFF040A18))
+                            )
+                        )
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = ElectricCyan.copy(alpha = 0.22f)
+                    ) {
+                        Text(
+                            text = currentItem.categoryName.ifBlank { currentItem.contentType },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ElectricCyan,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = currentItem.name,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        featuredItems.forEachIndexed { idx, _ ->
+                            val selected = idx == activeIndex
+                            Box(
+                                modifier = Modifier
+                                    .width(if (selected) 20.dp else 7.dp)
+                                    .height(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) TextPrimary else TextMuted.copy(alpha = 0.6f))
+                                    .clickable { activeIndex = idx }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RefreshSquareButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    tag: String
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = TextPrimary,
+        modifier = Modifier
+            .size(34.dp)
+            .testTag(tag)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = contentDescription,
+                tint = Color(0xFF0A142E),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}

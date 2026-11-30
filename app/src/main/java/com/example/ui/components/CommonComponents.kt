@@ -1,0 +1,944 @@
+package com.example.ui.components
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FileOpen
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.data.local.PlaylistSourceEntity
+import com.example.data.local.ProgramReminderEntity
+import com.example.ui.theme.BroadcastBlue
+import com.example.ui.theme.DeepNavyBg
+import com.example.ui.theme.ElectricCyan
+import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.LockRose
+import com.example.ui.theme.MidnightBg
+import com.example.ui.theme.NavyBorder
+import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavySurfaceElevated
+import com.example.ui.theme.SeriesAmber
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+fun Modifier.tvFocusHighlight(
+    shape: Shape = RoundedCornerShape(18.dp),
+    focusColor: Color = ElectricCyan,
+    scaleOnFocus: Float = 1.03f
+): Modifier = composed {
+    var isFocused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isFocused) scaleOnFocus else 1f,
+        label = "tv_focus_scale"
+    )
+    this
+        .scale(scale)
+        .onFocusChanged { isFocused = it.isFocused }
+        .then(
+            if (isFocused) {
+                Modifier.border(2.5.dp, focusColor, shape)
+            } else {
+                Modifier
+            }
+        )
+}
+
+@Composable
+fun BroadcastBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF0E2356),
+                        DeepNavyBg,
+                        MidnightBg
+                    ),
+                    radius = 1600f
+                )
+            )
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val step = 48.dp.toPx()
+            val dotColor = Color(0x184F7BFF)
+            var x = step / 2f
+            while (x < size.width) {
+                var y = step / 2f
+                while (y < size.height) {
+                    drawCircle(
+                        color = dotColor,
+                        radius = 1.4.dp.toPx(),
+                        center = Offset(x, y)
+                    )
+                    y += step
+                }
+                x += step
+            }
+            // Subtle top-right broadcast glow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0x2400D4FF), Color.Transparent),
+                    center = Offset(size.width * 0.85f, size.height * 0.15f),
+                    radius = size.maxDimension * 0.45f
+                ),
+                radius = size.maxDimension * 0.45f,
+                center = Offset(size.width * 0.85f, size.height * 0.15f)
+            )
+        }
+        content()
+    }
+}
+
+@Composable
+fun UniversalTvLogo(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(if (compact) 36.dp else 44.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF142F75), Color(0xFF0A1738))
+                    )
+                )
+                .border(1.5.dp, ElectricCyan.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.LiveTv,
+                contentDescription = "UNIVERSAL TV Logo",
+                tint = ElectricCyan,
+                modifier = Modifier.size(if (compact) 20.dp else 24.dp)
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(SeriesAmber)
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "UNIVERSAL",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 16.sp else 19.sp,
+                        letterSpacing = 1.2.sp
+                    ),
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "TV",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = if (compact) 16.sp else 19.sp
+                    ),
+                    color = SeriesAmber
+                )
+            }
+            if (!compact) {
+                Text(
+                    text = "IPTV STREAMING",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 2.4.sp,
+                        fontSize = 9.sp
+                    ),
+                    color = ElectricCyan
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ParentalPinDialog(
+    title: String = "Enter Parental PIN",
+    subtitle: String = "Enter your 4-digit PIN to unlock restricted content.",
+    isCreatingPin: Boolean = false,
+    onDismiss: () -> Unit,
+    onPinSubmitted: (String) -> Boolean
+) {
+    var pin by remember { mutableStateOf("") }
+    var firstPin by remember { mutableStateOf<String?>(null) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier.widthIn(max = 360.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(LockRose.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = "Parental Lock",
+                        tint = LockRose
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = if (isCreatingPin && firstPin != null) "Confirm New PIN" else title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = if (isCreatingPin && firstPin != null) {
+                        "Re-enter the 4-digit PIN to confirm."
+                    } else subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // PIN Dots
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    repeat(4) { idx ->
+                        val filled = idx < pin.length
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(if (filled) ElectricCyan else NavySurfaceElevated)
+                                .border(1.5.dp, if (filled) ElectricCyan else NavyBorder, CircleShape)
+                        )
+                    }
+                }
+
+                if (errorMsg != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = errorMsg.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LockRose,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Numeric Keypad
+                val rows = listOf(
+                    listOf("1", "2", "3"),
+                    listOf("4", "5", "6"),
+                    listOf("7", "8", "9"),
+                    listOf("C", "0", "DEL")
+                )
+
+                fun handleDigit(key: String) {
+                    errorMsg = null
+                    when (key) {
+                        "C" -> pin = ""
+                        "DEL" -> if (pin.isNotEmpty()) pin = pin.dropLast(1)
+                        else -> {
+                            if (pin.length < 4) {
+                                pin += key
+                                if (pin.length == 4) {
+                                    if (isCreatingPin) {
+                                        if (firstPin == null) {
+                                            firstPin = pin
+                                            pin = ""
+                                        } else if (firstPin == pin) {
+                                            onPinSubmitted(pin)
+                                        } else {
+                                            errorMsg = "PINs did not match. Try again."
+                                            firstPin = null
+                                            pin = ""
+                                        }
+                                    } else {
+                                        val ok = onPinSubmitted(pin)
+                                        if (!ok) {
+                                            errorMsg = "Incorrect PIN. Try again."
+                                            pin = ""
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    rows.forEach { row ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            row.forEach { key ->
+                                Surface(
+                                    onClick = { handleDigit(key) },
+                                    shape = CircleShape,
+                                    color = NavySurfaceElevated,
+                                    border = BorderStroke(1.dp, NavyBorder),
+                                    modifier = Modifier
+                                        .size(58.dp)
+                                        .testTag("pin_key_$key")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (key == "DEL") {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.Backspace,
+                                                contentDescription = "Delete",
+                                                tint = TextSecondary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = key,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                color = if (key == "C") SeriesAmber else TextPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag("pin_cancel_button")
+                ) {
+                    Text("Cancel", color = TextSecondary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AddSourceDialog(
+    isSyncing: Boolean,
+    syncError: String?,
+    onDismiss: () -> Unit,
+    onAddXtream: (name: String, serverUrl: String, username: String, password: String) -> Unit,
+    onAddM3uUrl: (name: String, url: String, epgUrl: String) -> Unit,
+    onAddM3uFile: (name: String, uri: Uri, epgUrl: String) -> Unit,
+    onAddM3uText: (name: String, text: String, epgUrl: String) -> Unit
+) {
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Xtream, 1 = M3U
+
+    // Xtream fields
+    var xtreamName by remember { mutableStateOf("") }
+    var xtreamServer by remember { mutableStateOf("") }
+    var xtreamUser by remember { mutableStateOf("") }
+    var xtreamPass by remember { mutableStateOf("") }
+
+    // M3U fields
+    var m3uName by remember { mutableStateOf("") }
+    var m3uMode by remember { mutableIntStateOf(0) } // 0 = URL, 1 = File, 2 = Paste
+    var m3uUrl by remember { mutableStateOf("") }
+    var m3uText by remember { mutableStateOf("") }
+    var selectedFileUri by remember { mutableStateOf<Uri?>(null) }
+    var m3uEpgUrl by remember { mutableStateOf("") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            selectedFileUri = uri
+            if (m3uName.isBlank()) {
+                m3uName = "Local M3U Playlist"
+            }
+        }
+    }
+
+    val textFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = ElectricCyan,
+        unfocusedBorderColor = NavyBorder,
+        focusedLabelColor = ElectricCyan,
+        unfocusedLabelColor = TextSecondary,
+        focusedTextColor = TextPrimary,
+        unfocusedTextColor = TextPrimary,
+        cursorColor = ElectricCyan
+    )
+
+    Dialog(
+        onDismissRequest = { if (!isSyncing) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 520.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Connect IPTV Source",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TextPrimary
+                    )
+                    IconButton(onClick = { if (!isSyncing) onDismiss() }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                TabRow(
+                    selectedTabIndex = selectedTab,
+                    containerColor = NavySurfaceElevated,
+                    contentColor = ElectricCyan,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp))
+                ) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0; validationError = null },
+                        text = { Text("Xtream Codes API") },
+                        icon = { Icon(Icons.Filled.Router, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1; validationError = null },
+                        text = { Text("M3U / M3U8") },
+                        icon = { Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (selectedTab == 0) {
+                    OutlinedTextField(
+                        value = xtreamName,
+                        onValueChange = { xtreamName = it },
+                        label = { Text("Playlist Name (e.g. Home TV)") },
+                        singleLine = true,
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("xtream_name_input")
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = xtreamServer,
+                        onValueChange = { xtreamServer = it },
+                        label = { Text("Server URL (e.g. http://panel.domain.com:8080)") },
+                        singleLine = true,
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("xtream_url_input")
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = xtreamUser,
+                        onValueChange = { xtreamUser = it },
+                        label = { Text("Username") },
+                        singleLine = true,
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("xtream_user_input")
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = xtreamPass,
+                        onValueChange = { xtreamPass = it },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("xtream_pass_input")
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = m3uName,
+                        onValueChange = { m3uName = it },
+                        label = { Text("Playlist Name") },
+                        singleLine = true,
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("m3u_name_input")
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("M3U URL", "Local File", "Paste M3U").forEachIndexed { idx, label ->
+                            val selected = m3uMode == idx
+                            OutlinedButton(
+                                onClick = { m3uMode = idx; validationError = null },
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (selected) ElectricCyan.copy(alpha = 0.18f) else Color.Transparent,
+                                    contentColor = if (selected) ElectricCyan else TextSecondary
+                                ),
+                                border = BorderStroke(1.dp, if (selected) ElectricCyan else NavyBorder),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    when (m3uMode) {
+                        0 -> {
+                            OutlinedTextField(
+                                value = m3uUrl,
+                                onValueChange = { m3uUrl = it },
+                                label = { Text("M3U / M3U8 URL (http://...)") },
+                                singleLine = true,
+                                colors = textFieldColors,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("m3u_url_input")
+                            )
+                        }
+                        1 -> {
+                            Surface(
+                                onClick = {
+                                    filePicker.launch(arrayOf("audio/x-mpegurl", "application/vnd.apple.mpegurl", "*/*"))
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                color = NavySurfaceElevated,
+                                border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.5f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("m3u_pick_file_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.FileOpen, contentDescription = null, tint = ElectricCyan)
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                    Text(
+                                        text = selectedFileUri?.lastPathSegment ?: "Tap to select .m3u or .m3u8 file",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        else -> {
+                            OutlinedTextField(
+                                value = m3uText,
+                                onValueChange = { m3uText = it },
+                                label = { Text("Paste #EXTM3U playlist content") },
+                                minLines = 4,
+                                maxLines = 7,
+                                colors = textFieldColors,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("m3u_text_input")
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = m3uEpgUrl,
+                        onValueChange = { m3uEpgUrl = it },
+                        label = { Text("Optional XMLTV EPG URL (.xml / .xml.gz)") },
+                        singleLine = true,
+                        colors = textFieldColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("m3u_epg_input")
+                    )
+                }
+
+                val err = validationError ?: syncError
+                if (!err.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = LockRose
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = {
+                        validationError = null
+                        if (selectedTab == 0) {
+                            if (xtreamServer.isBlank() || xtreamUser.isBlank() || xtreamPass.isBlank()) {
+                                validationError = "Please enter Server URL, Username, and Password."
+                            } else {
+                                onAddXtream(xtreamName, xtreamServer, xtreamUser, xtreamPass)
+                            }
+                        } else {
+                            when (m3uMode) {
+                                0 -> if (m3uUrl.isBlank()) {
+                                    validationError = "Please enter a valid M3U URL."
+                                } else {
+                                    onAddM3uUrl(m3uName, m3uUrl, m3uEpgUrl)
+                                }
+                                1 -> {
+                                    val uri = selectedFileUri
+                                    if (uri == null) {
+                                        validationError = "Please pick an .m3u or .m3u8 file."
+                                    } else {
+                                        onAddM3uFile(m3uName, uri, m3uEpgUrl)
+                                    }
+                                }
+                                else -> if (!m3uText.contains("#EXTINF", ignoreCase = true) &&
+                                    !m3uText.contains("http", ignoreCase = true)
+                                ) {
+                                    validationError = "Please paste valid M3U entries (#EXTINF + stream URL)."
+                                } else {
+                                    onAddM3uText(m3uName, m3uText, m3uEpgUrl)
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isSyncing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BroadcastBlue,
+                        contentColor = TextPrimary
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("connect_source_submit_button")
+                ) {
+                    if (isSyncing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = TextPrimary,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Syncing Channels & Categories...")
+                    } else {
+                        Text("Connect & Load Channels", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AccountInfoDialog(
+    source: PlaylistSourceEntity?,
+    liveCount: Int,
+    movieCount: Int,
+    seriesCount: Int,
+    onDismiss: () -> Unit,
+    onSwitchSource: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier.widthIn(max = 420.dp)
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(28.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Account Info", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = NavyBorder)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (source == null) {
+                    Text(
+                        text = "No active Xtream Codes account or M3U playlist connected.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary
+                    )
+                } else {
+                    InfoRow("Profile", source.name)
+                    InfoRow("Source Type", source.type)
+                    InfoRow("Status", source.accountStatus)
+                    InfoRow("Expiration", formatExpirationDate(source.expirationEpochSec))
+                    if (source.username.isNotBlank()) {
+                        InfoRow("Username", source.username)
+                        InfoRow("Connections", "${source.activeConnections.ifBlank { "0" }} / ${source.maxConnections.ifBlank { "1" }}")
+                    }
+                    if (source.serverUrl.isNotBlank()) {
+                        InfoRow("Server", source.serverUrl)
+                    }
+                    InfoRow("Catalog", "$liveCount Live • $movieCount Movies • $seriesCount Series")
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onSwitchSource()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Manage Playlists & Accounts")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun NotificationsDialog(
+    source: PlaylistSourceEntity?,
+    reminders: List<ProgramReminderEntity>,
+    onDismiss: () -> Unit,
+    onDeleteReminder: (Long) -> Unit,
+    onSyncEpg: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier.widthIn(max = 420.dp)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Notifications, contentDescription = null, tint = SeriesAmber)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Alerts & EPG Reminders", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (source != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = NavySurfaceElevated,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (source.lastSyncedEpgAt > 0L) Icons.Filled.CheckCircle else Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = if (source.lastSyncedEpgAt > 0L) LiveEmerald else SeriesAmber
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("EPG Guide Status", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    text = if (source.lastSyncedEpgAt > 0L) {
+                                        "Updated ${formatRelativeTime(source.lastSyncedEpgAt)}"
+                                    } else {
+                                        "EPG not synced yet"
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary
+                                )
+                            }
+                            IconButton(onClick = onSyncEpg) {
+                                Icon(Icons.Filled.Refresh, contentDescription = "Sync EPG", tint = ElectricCyan)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                Text("Pinned Program Reminders", style = MaterialTheme.typography.labelLarge, color = ElectricCyan)
+                Spacer(modifier = Modifier.height(6.dp))
+                if (reminders.isEmpty()) {
+                    Text(
+                        text = "No program reminders set. Tap any upcoming show in the EPG Guide to set a reminder.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                } else {
+                    val timeFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()) }
+                    reminders.take(5).forEach { rem ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(rem.programTitle, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${rem.channelName} • ${timeFmt.format(Date(rem.startEpochMs))}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                            }
+                            IconButton(onClick = { onDeleteReminder(rem.id) }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = TextMuted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun formatRelativeTime(epochMs: Long): String {
+    if (epochMs <= 0L) return "Never"
+    val diffSec = ((System.currentTimeMillis() - epochMs) / 1000L).coerceAtLeast(0L)
+    return when {
+        diffSec < 5 -> "1 sec ago"
+        diffSec < 60 -> "$diffSec sec ago"
+        diffSec < 3600 -> "${diffSec / 60} min ago"
+        diffSec < 86400 -> "${diffSec / 3600} hr ago"
+        else -> "${diffSec / 86400} days ago"
+    }
+}
+
+fun formatExpirationDate(expSec: Long?): String {
+    if (expSec == null || expSec <= 0L) return "Unlimited"
+    val sdf = SimpleDateFormat("MMMM dd, yyyy", Locale.US)
+    return sdf.format(Date(expSec * 1000L))
+}

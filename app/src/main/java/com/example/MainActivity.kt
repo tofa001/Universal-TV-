@@ -1,0 +1,382 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.data.local.ContentType
+import com.example.ui.components.AccountInfoDialog
+import com.example.ui.components.AddSourceDialog
+import com.example.ui.components.MediaDetailDialog
+import com.example.ui.components.NotificationsDialog
+import com.example.ui.screens.ChannelBrowserScreen
+import com.example.ui.screens.EpgGuideScreen
+import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.MasterSearchScreen
+import com.example.ui.screens.ParentalSettingsScreen
+import com.example.ui.screens.PlaylistManagerScreen
+import com.example.ui.screens.VideoPlayerScreen
+import com.example.ui.screens.WatchlistHistoryScreen
+import com.example.ui.theme.UniversalTvTheme
+import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.SyncState
+
+private object Routes {
+    const val DASHBOARD = "dashboard"
+    const val BROWSER = "browser/{contentType}"
+    const val EPG = "epg"
+    const val SEARCH = "search"
+    const val SETTINGS = "settings"
+    const val PLAYLISTS = "playlists"
+    const val HISTORY = "history"
+    const val PLAYER = "player"
+
+    fun browser(type: String) = "browser/$type"
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            UniversalTvTheme {
+                UniversalTvApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun UniversalTvApp(
+    viewModel: MainViewModel = viewModel()
+) {
+    val navController = rememberNavController()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val activeSource by viewModel.activeSource.collectAsStateWithLifecycle()
+    val allSources by viewModel.sources.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val currentTimeMs by viewModel.currentTimeMs.collectAsStateWithLifecycle()
+    val liveCount by viewModel.liveCount.collectAsStateWithLifecycle()
+    val movieCount by viewModel.movieCount.collectAsStateWithLifecycle()
+    val seriesCount by viewModel.seriesCount.collectAsStateWithLifecycle()
+    val featuredItems by viewModel.featuredHighlights.collectAsStateWithLifecycle()
+    val allCategories by viewModel.allCategoriesForActiveSource.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val watchHistory by viewModel.watchHistory.collectAsStateWithLifecycle()
+    val reminders by viewModel.reminders.collectAsStateWithLifecycle()
+    val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+    val unlockedCategories by viewModel.unlockedSessionCategories.collectAsStateWithLifecycle()
+    val mediaDetailState by viewModel.mediaDetailState.collectAsStateWithLifecycle()
+    val currentPlayerRequest by viewModel.currentPlayerRequest.collectAsStateWithLifecycle()
+    val epgWindowPrograms by viewModel.epgWindowPrograms.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchChannels by viewModel.searchChannelResults.collectAsStateWithLifecycle()
+    val searchEpg by viewModel.searchEpgResults.collectAsStateWithLifecycle()
+
+    var showAddSourceDialog by remember { mutableStateOf(false) }
+    var showAccountDialog by remember { mutableStateOf(false) }
+    var showNotificationsDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.uiMessages.collect { msg ->
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(
+            navController = navController,
+            startDestination = Routes.DASHBOARD
+        ) {
+            composable(Routes.DASHBOARD) {
+                HomeDashboardScreen(
+                    activeSource = activeSource,
+                    currentTimeMs = currentTimeMs,
+                    liveCount = liveCount,
+                    movieCount = movieCount,
+                    seriesCount = seriesCount,
+                    featuredItems = featuredItems,
+                    syncState = syncState,
+                    onOpenLiveTv = { navController.navigate(Routes.browser(ContentType.LIVE)) },
+                    onOpenMovies = { navController.navigate(Routes.browser(ContentType.MOVIE)) },
+                    onOpenSeries = { navController.navigate(Routes.browser(ContentType.SERIES)) },
+                    onRefreshType = { viewModel.refreshContentType(it) },
+                    onOpenMasterSearch = { navController.navigate(Routes.SEARCH) },
+                    onOpenEpgGuide = { navController.navigate(Routes.EPG) },
+                    onOpenNotifications = { showNotificationsDialog = true },
+                    onOpenAccountInfo = { showAccountDialog = true },
+                    onOpenWatchlistHistory = { navController.navigate(Routes.HISTORY) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenPlaylistManager = { navController.navigate(Routes.PLAYLISTS) },
+                    onOpenAddSource = {
+                        viewModel.clearSyncBanner()
+                        showAddSourceDialog = true
+                    },
+                    onFeaturedClick = { item ->
+                        if (item.contentType == ContentType.LIVE) {
+                            viewModel.launchPlayer(item, featuredItems.filter { it.contentType == ContentType.LIVE })
+                            navController.navigate(Routes.PLAYER)
+                        } else {
+                            viewModel.openMediaDetail(item)
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = Routes.BROWSER,
+                arguments = listOf(navArgument("contentType") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val contentType = backStackEntry.arguments?.getString("contentType") ?: ContentType.LIVE
+                val cats by remember(contentType) {
+                    viewModel.categoriesFor(contentType)
+                }.collectAsStateWithLifecycle(emptyList())
+                val channels by remember(contentType) {
+                    viewModel.channelsFor(contentType, null)
+                }.collectAsStateWithLifecycle(emptyList())
+
+                ChannelBrowserScreen(
+                    contentType = contentType,
+                    categories = cats,
+                    channels = channels,
+                    epgPrograms = epgWindowPrograms,
+                    settings = settings,
+                    unlockedSessionCategories = unlockedCategories,
+                    onUnlockCategory = { viewModel.unlockSessionCategory(it) },
+                    onVerifyPin = { viewModel.verifyParentalPin(it) },
+                    onBack = { navController.popBackStack() },
+                    onRefresh = { viewModel.refreshContentType(contentType) },
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onSelectChannel = { item, queue ->
+                        if (item.contentType == ContentType.LIVE) {
+                            viewModel.launchPlayer(item, queue)
+                            navController.navigate(Routes.PLAYER)
+                        } else {
+                            viewModel.openMediaDetail(item)
+                        }
+                    },
+                    onOpenAddSource = {
+                        viewModel.clearSyncBanner()
+                        showAddSourceDialog = true
+                    }
+                )
+            }
+
+            composable(Routes.EPG) {
+                val liveCats by remember {
+                    viewModel.categoriesFor(ContentType.LIVE)
+                }.collectAsStateWithLifecycle(emptyList())
+                val liveChannels by remember {
+                    viewModel.channelsFor(ContentType.LIVE, null)
+                }.collectAsStateWithLifecycle(emptyList())
+
+                EpgGuideScreen(
+                    activeSource = activeSource,
+                    categories = liveCats,
+                    liveChannels = liveChannels,
+                    epgPrograms = epgWindowPrograms,
+                    settings = settings,
+                    syncState = syncState,
+                    onBack = { navController.popBackStack() },
+                    onSyncEpg = { url -> viewModel.syncEpg(url) },
+                    onFetchChannelEpg = { ch -> viewModel.fetchShortEpgForChannel(ch) },
+                    onWatchChannel = { ch, queue ->
+                        viewModel.launchPlayer(ch, queue)
+                        navController.navigate(Routes.PLAYER)
+                    },
+                    onSetReminder = { ch, prog -> viewModel.addReminder(ch, prog) }
+                )
+            }
+
+            composable(Routes.SEARCH) {
+                MasterSearchScreen(
+                    query = searchQuery,
+                    channelResults = searchChannels,
+                    epgResults = searchEpg,
+                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                    onBack = { navController.popBackStack() },
+                    onSelectChannel = { item ->
+                        if (item.contentType == ContentType.LIVE) {
+                            viewModel.launchPlayer(item)
+                            navController.navigate(Routes.PLAYER)
+                        } else {
+                            viewModel.openMediaDetail(item)
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.SETTINGS) {
+                ParentalSettingsScreen(
+                    settings = settings,
+                    categories = allCategories,
+                    onBack = { navController.popBackStack() },
+                    onVerifyPin = { viewModel.verifyParentalPin(it) },
+                    onSetPin = { viewModel.setParentalPin(it) },
+                    onSetParentalEnabled = { viewModel.setParentalEnabled(it) },
+                    onClearPin = { viewModel.clearParentalPin() },
+                    onToggleCategoryLock = { viewModel.toggleCategoryLock(it) },
+                    onSetHideLocked = { viewModel.setHideLockedCategories(it) },
+                    onSetAutoLockAdult = { viewModel.setAutoLockAdultCategories(it) },
+                    onSetLiveFormat = { viewModel.setPreferredLiveFormat(it) },
+                    onSetEpgShift = { viewModel.setEpgTimeShiftHours(it) },
+                    onClearSessionUnlocks = { viewModel.clearSessionUnlocks() }
+                )
+            }
+
+            composable(Routes.PLAYLISTS) {
+                PlaylistManagerScreen(
+                    sources = allSources,
+                    onBack = { navController.popBackStack() },
+                    onAddSource = {
+                        viewModel.clearSyncBanner()
+                        showAddSourceDialog = true
+                    },
+                    onSwitchSource = { viewModel.switchSource(it) },
+                    onDeleteSource = { viewModel.deleteSource(it) }
+                )
+            }
+
+            composable(Routes.HISTORY) {
+                WatchlistHistoryScreen(
+                    favorites = favorites,
+                    history = watchHistory,
+                    reminders = reminders,
+                    onBack = { navController.popBackStack() },
+                    onSelectChannel = { item ->
+                        if (item.contentType == ContentType.LIVE) {
+                            viewModel.launchPlayer(item)
+                            navController.navigate(Routes.PLAYER)
+                        } else {
+                            viewModel.openMediaDetail(item)
+                        }
+                    },
+                    onToggleFavorite = { viewModel.toggleFavorite(it) },
+                    onDeleteReminder = { viewModel.deleteReminder(it) }
+                )
+            }
+
+            composable(Routes.PLAYER) {
+                val request = currentPlayerRequest
+                if (request == null) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    val channelEpg by remember(request.channel.epgChannelId) {
+                        viewModel.observeChannelEpg(request.channel.epgChannelId)
+                    }.collectAsStateWithLifecycle(emptyList())
+
+                    VideoPlayerScreen(
+                        request = request,
+                        epgForChannel = channelEpg,
+                        aspectMode = settings.playerAspectMode,
+                        onAspectModeChange = { viewModel.setPlayerAspectMode(it) },
+                        onBack = { navController.popBackStack() },
+                        onToggleFavorite = { viewModel.toggleFavorite(it) },
+                        onSwitchChannel = { newCh ->
+                            viewModel.launchPlayer(newCh, request.zapQueue)
+                        },
+                        onSavePosition = { id, pos -> viewModel.updateCurrentChannelPosition(id, pos) }
+                    )
+                }
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp)
+        )
+    }
+
+    if (showAddSourceDialog) {
+        AddSourceDialog(
+            isSyncing = syncState is SyncState.Syncing,
+            syncError = (syncState as? SyncState.Error)?.message,
+            onDismiss = { showAddSourceDialog = false },
+            onAddXtream = { name, url, user, pass ->
+                viewModel.addXtreamAccount(name, url, user, pass) { ok ->
+                    if (ok) showAddSourceDialog = false
+                }
+            },
+            onAddM3uUrl = { name, url, epg ->
+                viewModel.addM3uFromUrl(name, url, epg) { ok ->
+                    if (ok) showAddSourceDialog = false
+                }
+            },
+            onAddM3uFile = { name, uri, epg ->
+                viewModel.addM3uFromFileUri(name, uri, epg) { ok ->
+                    if (ok) showAddSourceDialog = false
+                }
+            },
+            onAddM3uText = { name, text, epg ->
+                viewModel.addM3uFromText(name, text, epg) { ok ->
+                    if (ok) showAddSourceDialog = false
+                }
+            }
+        )
+    }
+
+    if (showAccountDialog) {
+        AccountInfoDialog(
+            source = activeSource,
+            liveCount = liveCount,
+            movieCount = movieCount,
+            seriesCount = seriesCount,
+            onDismiss = { showAccountDialog = false },
+            onSwitchSource = { navController.navigate(Routes.PLAYLISTS) }
+        )
+    }
+
+    if (showNotificationsDialog) {
+        NotificationsDialog(
+            source = activeSource,
+            reminders = reminders,
+            onDismiss = { showNotificationsDialog = false },
+            onDeleteReminder = { viewModel.deleteReminder(it) },
+            onSyncEpg = { viewModel.syncEpg() }
+        )
+    }
+
+    mediaDetailState?.let { detail ->
+        MediaDetailDialog(
+            state = detail,
+            onDismiss = { viewModel.dismissMediaDetail() },
+            onToggleFavorite = { viewModel.toggleFavorite(it) },
+            onPlayMovie = { item ->
+                viewModel.dismissMediaDetail()
+                viewModel.launchPlayer(item)
+                navController.navigate(Routes.PLAYER)
+            },
+            onPlayEpisode = { seriesItem, episode ->
+                viewModel.dismissMediaDetail()
+                viewModel.launchPlayer(seriesItem, episode = episode)
+                navController.navigate(Routes.PLAYER)
+            }
+        )
+    }
+}
