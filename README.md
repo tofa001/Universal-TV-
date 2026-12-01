@@ -23,6 +23,8 @@
 3. من قسم **Artifacts** بالأسفل حمّل ملف **`UNIVERSAL-TV-APK`** (يحتوي على `UNIVERSAL-TV-android-tv.apk`).
 *(اختيارياً: عند إنشاء Tag مثل `v1.0.0`، سيتم نشر ملف APK مباشرة في صفحة **Releases** لسهولة تنزيله عبر متصفح التلفزيون أو تطبيق Downloader).*
 
+> **ملاحظة لتسجيل الدخول السحابي (Google Sign-In):** عند التصدير إلى GitHub، لا يتم رفع ملف `app/google-services.json` تلقائياً لحماية البيانات. لتفعيل **Remote Web Sync** مباشرة، يُفضّل تحميل ملف الـ APK من قائمة الإعدادات في **AI Studio** (جاهز ومربوط تلقائياً)، أو إضافة محتوى `app/google-services.json` كـ Secret في مستودع GitHub باسم `GOOGLE_SERVICES_JSON` مع تسجيل بصمة SHA-1.
+
 ### 3. التثبيت على جهاز Android TV
 - **عبر USB أو تطبيق Send Files to TV / Downloader**: انقل ملف `UNIVERSAL-TV-android-tv.apk` إلى التلفزيون وقم بتثبيته (مع تفعيل "التثبيت من مصادر غير معروفة").
 - **أو عبر ADB**:

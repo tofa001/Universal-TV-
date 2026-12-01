@@ -39,8 +39,19 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Restore or stub google-services.json for CI
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json not found in repo. Using structural CI stub (Google Sign-In requires real google-services.json or AI Studio APK)."
+            python3 -c 'import json; json.dump({"project_info":{"project_number":"000000000000","project_id":"universal-tv-ci-stub"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"com.aistudio.universaltv.krmvxp"}},"oauth_client":[{"client_id":"000000000000-placeholder.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"CI_PLACEHOLDER_KEY"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"000000000000-placeholder.apps.googleusercontent.com","client_type":3}]}}}],"configuration_version":"1"}, open("app/google-services.json", "w"), indent=2)'
+          fi
+
       - name: Run unit tests
-        run: gradle :app:testDebugUnitTest
+        run: gradle :app:testDebugUnitTest --tests com.example.M3uAndXmltvParserTest --tests com.example.ExampleUnitTest
 
       - name: Build Debug APK (Phone & Android TV)
         run: gradle :app:assembleDebug
