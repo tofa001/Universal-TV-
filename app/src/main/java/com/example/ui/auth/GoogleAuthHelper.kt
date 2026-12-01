@@ -3,6 +3,8 @@ package com.example.ui.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -33,6 +35,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
 import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
@@ -58,11 +61,31 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+private fun getAppSigningSha1(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo ?: return null
+            if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners else signingInfo.signingCertificateHistory
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return null
+        val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
+    }
 }
 
 internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
@@ -164,10 +187,15 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
-            onAuthError("Google Sign-In cancelled or blocked (${e.errorMessage ?: "check Google account & APK SHA-1 / AI Studio APK"}). ")
+            val sha1 = getAppSigningSha1(context)
+            val shaNote = if (!sha1.isNullOrBlank()) "\nAPK SHA-1: $sha1" else ""
+            onAuthError("Google Sign-In cancelled or blocked (${e.errorMessage ?: "cancelled"}).$shaNote")
         } catch (e: NoCredentialException) {
             Log.w("Auth", "No Google account available on device: ${e.message}", e)
             onAuthError("No Google account found on this device. Please sign into a Google account in TV/Device Settings first.")
+        } catch (e: GetCredentialProviderConfigurationException) {
+            Log.w("Auth", "Credential provider missing/unconfigured: ${e.message}", e)
+            onAuthError("Google Play Services Credential provider is missing or outdated on this TV.")
         } catch (e: GetCredentialUnsupportedException) {
             Log.w("Auth", "Credential Manager unsupported on this device: ${e.message}", e)
             onAuthError("Google Credential Manager is unsupported on this device's Play Services version.")
