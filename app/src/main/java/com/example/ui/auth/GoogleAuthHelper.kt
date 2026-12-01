@@ -2,6 +2,7 @@ package com.example.ui.auth
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
@@ -56,6 +59,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 internal fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { auth ->
         trySend(auth.currentUser)
@@ -78,6 +87,10 @@ fun attemptAutoSignIn(
     val clientId = try {
         context.getString(R.string.default_web_client_id)
     } catch (_: Exception) {
+        onUnauthenticated()
+        return
+    }
+    if (clientId.isBlank() || clientId.contains("placeholder")) {
         onUnauthenticated()
         return
     }
@@ -122,7 +135,11 @@ fun onGoogleSignInClicked(
         onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
         return
     }
-    val activity = context as? Activity
+    if (clientId.isBlank() || clientId.contains("placeholder")) {
+        onAuthError("This APK was built without real Firebase google-services.json. Download the APK from AI Studio or add GOOGLE_SERVICES_JSON secret to GitHub.")
+        return
+    }
+    val activity = context.findActivity()
     if (activity == null) {
         onAuthError("Activity context required for Google Sign-In")
         return
@@ -147,6 +164,13 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+            onAuthError("Google Sign-In cancelled or blocked (${e.errorMessage ?: "check Google account & APK SHA-1 / AI Studio APK"}). ")
+        } catch (e: NoCredentialException) {
+            Log.w("Auth", "No Google account available on device: ${e.message}", e)
+            onAuthError("No Google account found on this device. Please sign into a Google account in TV/Device Settings first.")
+        } catch (e: GetCredentialUnsupportedException) {
+            Log.w("Auth", "Credential Manager unsupported on this device: ${e.message}", e)
+            onAuthError("Google Credential Manager is unsupported on this device's Play Services version.")
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Google Sign-In failed")
