@@ -369,15 +369,37 @@ fun UniversalTvApp(
                         viewModel.observeChannelEpg(request.channel.epgChannelId)
                     }.collectAsStateWithLifecycle(emptyList())
 
+                    val rawCategories by remember(request.channel.contentType) {
+                        viewModel.categoriesFor(request.channel.contentType)
+                    }.collectAsStateWithLifecycle(emptyList())
+
+                    val rawChannels by remember(request.channel.contentType) {
+                        viewModel.channelsFor(request.channel.contentType, null)
+                    }.collectAsStateWithLifecycle(emptyList())
+
+                    val overlayUnlockedCategories = remember(rawCategories, settings, unlockedCategories) {
+                        rawCategories.filter { !viewModel.isCategoryLocked(it, settings) }
+                    }
+                    val overlayLockedCategoryIds = remember(rawCategories, settings, unlockedCategories) {
+                        rawCategories.filter { viewModel.isCategoryLocked(it, settings) }
+                            .map { it.categoryId }
+                            .toHashSet()
+                    }
+                    val overlayUnlockedChannels = remember(rawChannels, overlayLockedCategoryIds) {
+                        rawChannels.filter { !overlayLockedCategoryIds.contains(it.categoryId) }
+                    }
+
                     VideoPlayerScreen(
                         request = request,
                         epgForChannel = channelEpg,
+                        overlayCategories = overlayUnlockedCategories,
+                        allOverlayChannels = overlayUnlockedChannels,
                         aspectMode = settings.playerAspectMode,
                         onAspectModeChange = { viewModel.setPlayerAspectMode(it) },
                         onBack = { navController.popBackStack() },
                         onToggleFavorite = { viewModel.toggleFavorite(it) },
-                        onSwitchChannel = { newCh ->
-                            viewModel.launchPlayer(newCh, request.zapQueue)
+                        onSwitchChannel = { newCh, updatedQueue ->
+                            viewModel.launchPlayer(newCh, updatedQueue)
                         },
                         onSavePosition = { id, pos -> viewModel.updateCurrentChannelPosition(id, pos) }
                     )
