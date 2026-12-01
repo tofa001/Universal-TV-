@@ -30,3 +30,21 @@
   adb connect <TV_IP_ADDRESS>:5555
   adb install -r UNIVERSAL-TV-android-tv.apk
   ```
+
+---
+
+## بوابة الويب للإرسال عن بُعد (Remote Web Portal)
+
+يحتوي المشروع على صفحة ويب جاهزة داخل مجلد `docs/index.html` لإرسال روابط **M3U** وأكواد **Xtream** عن بُعد إلى التلفزيون:
+
+1. **تفعيل صفحة الويب عبر GitHub Pages**:
+   - في مستودعك على GitHub، افتح **Settings → Pages**.
+   - تحت **Build and deployment → Branch**، اختر **`main`** والمجلد **`/docs`** ثم اضغط **Save**.
+   - بعد دقيقة سيظهر لك رابط الصفحة (مثل `https://<username>.github.io/<repo-name>/`).
+2. **السماح للرابط في Firebase Console (خطوة واحدة مهمة لتسجيل الدخول)**:
+   - افتح [Firebase Console](https://console.firebase.google.com/) واختر المشروع.
+   - انتقل إلى **Authentication → Settings → Authorized domains → Add domain** وأضف دومين GitHub Pages (`<username>.github.io`).
+3. **الربط والاستخدام**:
+   - في تطبيق **UNIVERSAL TV** على التلفزيون، افتح **Remote Web Sync** وسجّل الدخول بحساب Google.
+   - افتح صفحة الويب من هاتفك أو حاسوبك، وسجّل الدخول **بنفس حساب Google**، وأرسل رابط M3U أو أكواد Xtream لتصل للتلفزيون فوراً!
+

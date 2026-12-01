@@ -11,27 +11,42 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.local.ContentType
+import com.example.data.remote.CloudRemoteRepository
+import com.example.data.remote.RemoteSource
+import com.example.data.remote.RemoteSourceType
+import com.example.data.remote.RemoteSyncStatus
+import com.example.ui.auth.attemptAutoSignIn
+import com.example.ui.auth.authStateFlow
 import com.example.ui.components.AccountInfoDialog
 import com.example.ui.components.AddSourceDialog
 import com.example.ui.components.MediaDetailDialog
 import com.example.ui.components.NotificationsDialog
 import com.example.ui.screens.ChannelBrowserScreen
+import com.example.ui.screens.CloudSyncAuthenticatedScreen
+import com.example.ui.screens.CloudSyncUnauthenticatedScreen
 import com.example.ui.screens.EpgGuideScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MasterSearchScreen
@@ -40,8 +55,13 @@ import com.example.ui.screens.PlaylistManagerScreen
 import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.screens.WatchlistHistoryScreen
 import com.example.ui.theme.UniversalTvTheme
+import com.example.ui.viewmodel.CloudSyncViewModel
+import com.example.ui.viewmodel.CloudUiState
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.SyncState
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 
 private object Routes {
     const val DASHBOARD = "dashboard"
@@ -50,6 +70,7 @@ private object Routes {
     const val SEARCH = "search"
     const val SETTINGS = "settings"
     const val PLAYLISTS = "playlists"
+    const val CLOUD_SYNC = "cloud_sync"
     const val HISTORY = "history"
     const val PLAYER = "player"
 
@@ -99,10 +120,46 @@ fun UniversalTvApp(
     var showAddSourceDialog by remember { mutableStateOf(false) }
     var showAccountDialog by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
+    var cloudSnackbarMessage by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val auth = remember { Firebase.auth }
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+
+    LaunchedEffect(Unit) {
+        if (auth.currentUser == null) {
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {},
+                onUnauthenticated = {},
+                scope = this
+            )
+        }
+    }
+
+    LaunchedEffect(cloudSnackbarMessage) {
+        cloudSnackbarMessage?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            cloudSnackbarMessage = null
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.uiMessages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    val activeSignedInUser = currentUser
+    if (activeSignedInUser != null) {
+        key(activeSignedInUser.uid) {
+            AuthenticatedRemoteAutoReceiver(
+                currentUserId = activeSignedInUser.uid,
+                mainViewModel = viewModel,
+                onShowMessage = { cloudSnackbarMessage = it }
+            )
         }
     }
 
@@ -255,9 +312,33 @@ fun UniversalTvApp(
                         viewModel.clearSyncBanner()
                         showAddSourceDialog = true
                     },
+                    onOpenCloudSync = { navController.navigate(Routes.CLOUD_SYNC) },
                     onSwitchSource = { viewModel.switchSource(it) },
                     onDeleteSource = { viewModel.deleteSource(it) }
                 )
+            }
+
+            composable(Routes.CLOUD_SYNC) {
+                val signedInUser = currentUser
+                if (signedInUser == null) {
+                    CloudSyncUnauthenticatedScreen(
+                        onBack = { navController.popBackStack() },
+                        onAuthSuccess = { cloudSnackbarMessage = "Google Cloud Sync connected." }
+                    )
+                } else {
+                    key(signedInUser.uid) {
+                        CloudSyncAuthenticatedScreen(
+                            currentUserId = signedInUser.uid,
+                            userEmail = signedInUser.email,
+                            activeSource = activeSource,
+                            onBack = { navController.popBackStack() },
+                            onImportRemoteSource = { remote, onDone ->
+                                importRemoteSourceToTv(viewModel, remote, onDone)
+                            },
+                            onShowMessage = { cloudSnackbarMessage = it }
+                        )
+                    }
+                }
             }
 
             composable(Routes.HISTORY) {
@@ -337,7 +418,8 @@ fun UniversalTvApp(
                 viewModel.addM3uFromText(name, text, epg) { ok ->
                     if (ok) showAddSourceDialog = false
                 }
-            }
+            },
+            onOpenCloudSync = { navController.navigate(Routes.CLOUD_SYNC) }
         )
     }
 
@@ -348,7 +430,8 @@ fun UniversalTvApp(
             movieCount = movieCount,
             seriesCount = seriesCount,
             onDismiss = { showAccountDialog = false },
-            onSwitchSource = { navController.navigate(Routes.PLAYLISTS) }
+            onSwitchSource = { navController.navigate(Routes.PLAYLISTS) },
+            onOpenCloudSync = { navController.navigate(Routes.CLOUD_SYNC) }
         )
     }
 
@@ -380,3 +463,69 @@ fun UniversalTvApp(
         )
     }
 }
+
+@Composable
+private fun AuthenticatedRemoteAutoReceiver(
+    currentUserId: String,
+    mainViewModel: MainViewModel,
+    onShowMessage: (String) -> Unit
+) {
+    val cloudViewModel: CloudSyncViewModel = viewModel(
+        key = currentUserId,
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                CloudSyncViewModel(CloudRemoteRepository(db), currentUserId)
+            }
+        }
+    )
+
+    val remoteState by cloudViewModel.remoteSourcesState.collectAsStateWithLifecycle()
+    val processedIds = remember(currentUserId) { mutableSetOf<String>() }
+
+    LaunchedEffect(remoteState) {
+        val items = (remoteState as? CloudUiState.Success)?.data ?: return@LaunchedEffect
+        val pending = items.firstOrNull {
+            it.syncStatus == RemoteSyncStatus.PENDING && !processedIds.contains(it.id)
+        } ?: return@LaunchedEffect
+
+        processedIds.add(pending.id)
+        importRemoteSourceToTv(mainViewModel, pending) { ok ->
+            cloudViewModel.markSyncStatus(
+                pending.id,
+                if (ok) RemoteSyncStatus.IMPORTED else RemoteSyncStatus.FAILED
+            )
+            if (ok) {
+                onShowMessage("Remote playlist imported: ${pending.name}")
+            }
+        }
+    }
+}
+
+private fun importRemoteSourceToTv(
+    mainViewModel: MainViewModel,
+    remote: RemoteSource,
+    onComplete: (Boolean) -> Unit
+) {
+    if (remote.sourceType == RemoteSourceType.XTREAM) {
+        mainViewModel.addXtreamAccount(
+            profileName = remote.name,
+            serverUrl = remote.serverUrl,
+            username = remote.username,
+            password = remote.password,
+            onComplete = onComplete
+        )
+    } else {
+        mainViewModel.addM3uFromUrl(
+            playlistName = remote.name,
+            m3uUrl = remote.m3uUrl,
+            epgUrl = remote.epgUrl,
+            onComplete = onComplete
+        )
+    }
+}
+

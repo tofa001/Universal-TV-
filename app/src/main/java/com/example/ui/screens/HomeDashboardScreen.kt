@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,11 +68,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
 import com.example.data.local.PlaylistSourceEntity
@@ -236,6 +239,7 @@ fun HomeDashboardScreen(
                                 title = "MOVIES",
                                 count = movieCount,
                                 lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                                imageRes = R.drawable.img_card_movies,
                                 accentStart = MoviesCrimson,
                                 accentEnd = MoviesCrimsonDark,
                                 icon = Icons.Filled.MovieCreation,
@@ -251,6 +255,7 @@ fun HomeDashboardScreen(
                                 title = "SERIES",
                                 count = seriesCount,
                                 lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                                imageRes = R.drawable.img_card_series,
                                 accentStart = SeriesAmber,
                                 accentEnd = SeriesAmberDark,
                                 icon = Icons.Filled.Theaters,
@@ -324,6 +329,7 @@ fun HomeDashboardScreen(
                             title = "MOVIES",
                             count = movieCount,
                             lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                            imageRes = R.drawable.img_card_movies,
                             accentStart = MoviesCrimson,
                             accentEnd = MoviesCrimsonDark,
                             icon = Icons.Filled.MovieCreation,
@@ -339,6 +345,7 @@ fun HomeDashboardScreen(
                             title = "SERIES",
                             count = seriesCount,
                             lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                            imageRes = R.drawable.img_card_series,
                             accentStart = SeriesAmber,
                             accentEnd = SeriesAmberDark,
                             icon = Icons.Filled.Theaters,
@@ -557,30 +564,26 @@ private fun LiveTvHeroCard(
                     )
                 )
         ) {
-            // Custom Broadcast Stadium Arc Graphics
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0x4000D4FF), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.32f),
-                        radius = size.maxDimension * 0.55f
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.32f),
-                    radius = size.maxDimension * 0.55f
-                )
-                drawCircle(
-                    color = Color(0x18FFFFFF),
-                    radius = size.minDimension * 0.42f,
-                    center = Offset(size.width * 0.5f, size.height * 0.38f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
-                )
-                drawCircle(
-                    color = Color(0x1200D4FF),
-                    radius = size.minDimension * 0.62f,
-                    center = Offset(size.width * 0.5f, size.height * 0.38f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
-                )
-            }
+            Image(
+                painter = painterResource(id = R.drawable.img_card_live_tv),
+                contentDescription = "Live TV Sports & Broadcast",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            // Subtle dark broadcast scrim for readable LIVE TV title & bottom bar
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0x22040B1E),
+                                Color(0x6607163B),
+                                Color(0xDD040B1E)
+                            )
+                        )
+                    )
+            )
 
             // Top Channel Count Badge
             Row(
@@ -603,27 +606,18 @@ private fun LiveTvHeroCard(
                 )
             }
 
-            // Center Icon + LIVE TV Title
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.LiveTv,
-                    contentDescription = null,
-                    tint = TextPrimary.copy(alpha = 0.9f),
-                    modifier = Modifier.size(54.dp)
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "LIVE TV",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.5.sp
-                    ),
-                    color = TextPrimary
-                )
-            }
+            // LIVE TV Title
+            Text(
+                text = "LIVE TV",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.5.sp
+                ),
+                color = TextPrimary,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 68.dp)
+            )
 
             // Bottom Metadata + Refresh Button
             Row(
@@ -661,6 +655,7 @@ private fun SplitMediaCategoryCard(
     title: String,
     count: Int,
     lastUpdated: String,
+    imageRes: Int,
     accentStart: Color,
     accentEnd: Color,
     icon: ImageVector,
@@ -680,38 +675,42 @@ private fun SplitMediaCategoryCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxSize()) {
-                // Left Dark Atmospheric Scene Backdrop
+                // Left Scene Artwork matching reference cards
                 Box(
                     modifier = Modifier
                         .weight(0.55f)
                         .fillMaxHeight()
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF0A142D), Color(0xFF14244E))
-                            )
-                        )
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(accentStart.copy(alpha = 0.25f), Color.Transparent),
-                                center = Offset(size.width * 0.45f, size.height * 0.45f),
-                                radius = size.maxDimension * 0.7f
-                            ),
-                            center = Offset(size.width * 0.45f, size.height * 0.45f),
-                            radius = size.maxDimension * 0.7f
-                        )
-                    }
-                    Column(
+                    Image(
+                        painter = painterResource(id = imageRes),
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(14.dp)
-                    ) {
-                        Text(
-                            text = if (count > 0) "$count TITLES" else "ON DEMAND",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = accentStart
-                        )
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0x44060D21), Color.Transparent, Color(0xAA060C1A))
+                                )
+                            )
+                    )
+                    if (count > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xAA060D21),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(10.dp)
+                        ) {
+                            Text(
+                                text = "$count TITLES",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = TextPrimary,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
 
@@ -802,56 +801,96 @@ private fun FeaturedSpotlightCard(
         border = BorderStroke(1.dp, NavyBorder),
         color = NavySurface,
         shadowElevation = 8.dp,
-        modifier = modifier.testTag("featured_spotlight_card")
+        modifier = modifier
+            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
+            .testTag("featured_spotlight_card")
     ) {
         if (activeSource == null || currentItem == null) {
-            // Welcome & Quick Connect Card when no playlist is added yet
+            // Featured spotlight backdrop matching the reference screenshot + quick connect CTA
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF142C6B), Color(0xFF0A1533))
-                        )
-                    )
-                    .padding(18.dp)
+                    .clickable { onAddSourceClick() }
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_card_featured),
+                    contentDescription = "Featured Spotlight",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0x22040A18),
+                                    Color(0x88040A18),
+                                    Color(0xF0040A18)
+                                )
+                            )
+                        )
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = ElectricCyan.copy(alpha = 0.22f),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        text = if (activeSource == null) "FEATURED" else "CONNECTED",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = ElectricCyan,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+
                 Column(
-                    modifier = Modifier.align(Alignment.Center),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(ElectricCyan.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Router,
-                            contentDescription = null,
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = if (activeSource == null) "Connect IPTV Source" else "Playlist Connected",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary
+                        text = if (activeSource == null) "UNIVERSAL TV" else "Playlist Connected",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = if (activeSource == null) {
-                            "Sign in with Xtream Codes or load an M3U playlist & XMLTV EPG guide."
+                            "Connect Xtream Codes or M3U & XMLTV EPG"
                         } else {
-                            "Sync channels or tap Live TV, Movies, or Series to browse."
+                            "Select Live TV, Movies, or Series to watch"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        repeat(5) { idx ->
+                            val selected = idx == 2
+                            Box(
+                                modifier = Modifier
+                                    .width(if (selected) 20.dp else 7.dp)
+                                    .height(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) TextPrimary else TextMuted.copy(alpha = 0.6f))
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = onAddSourceClick,
                         colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
@@ -879,21 +918,12 @@ private fun FeaturedSpotlightCard(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(listOf(Color(0xFF1A3A8A), Color(0xFF09132E)))
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Tv,
-                            contentDescription = null,
-                            tint = ElectricCyan.copy(alpha = 0.5f),
-                            modifier = Modifier.size(72.dp)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.img_card_featured),
+                        contentDescription = currentItem.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
 
                 // Bottom Poster Scrim + Title + Carousel Dots (matches reference screenshot!)
