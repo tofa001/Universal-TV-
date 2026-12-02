@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,9 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -49,6 +54,7 @@ import com.example.ui.screens.CloudSyncAuthenticatedScreen
 import com.example.ui.screens.CloudSyncUnauthenticatedScreen
 import com.example.ui.screens.EpgGuideScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.IntroSplashOverlay
 import com.example.ui.screens.MasterSearchScreen
 import com.example.ui.screens.ParentalSettingsScreen
 import com.example.ui.screens.PlaylistManagerScreen
@@ -62,6 +68,7 @@ import com.example.ui.viewmodel.SyncState
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
 
 private object Routes {
     const val DASHBOARD = "dashboard"
@@ -163,10 +170,43 @@ fun UniversalTvApp(
         }
     }
 
+    var showIntro by rememberSaveable { mutableStateOf(true) }
+    var isExitingIntro by remember { mutableStateOf(false) }
+    val introExitProgress by animateFloatAsState(
+        targetValue = if (isExitingIntro) 1f else 0f,
+        animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+        label = "intro_exit_progress"
+    )
+    LaunchedEffect(isExitingIntro) {
+        if (isExitingIntro) {
+            delay(740L)
+            showIntro = false
+        }
+    }
+
+    if (liveCount > 0 && syncState !is SyncState.Syncing) {
+        LaunchedEffect(activeSource?.id, liveCount) {
+            viewModel.browserStateFor(ContentType.LIVE).collect { }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = Routes.DASHBOARD
+            startDestination = Routes.DASHBOARD,
+            modifier = if (showIntro) {
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = introExitProgress.coerceIn(0f, 1f)
+                        alpha = p
+                        val s = 0.94f + (0.06f * p)
+                        scaleX = s
+                        scaleY = s
+                    }
+            } else {
+                Modifier.fillMaxSize()
+            }
         ) {
             composable(Routes.DASHBOARD) {
                 HomeDashboardScreen(
@@ -177,7 +217,19 @@ fun UniversalTvApp(
                     seriesCount = seriesCount,
                     featuredItems = featuredItems,
                     syncState = syncState,
-                    onOpenLiveTv = { navController.navigate(Routes.browser(ContentType.LIVE)) },
+                    onOpenLiveTv = {
+                        viewModel.openLiveTvDirect(
+                            onLaunched = {
+                                if (navController.currentDestination?.route == Routes.DASHBOARD) {
+                                    navController.navigate(Routes.PLAYER)
+                                }
+                            },
+                            onNoChannels = {
+                                viewModel.clearSyncBanner()
+                                showAddSourceDialog = true
+                            }
+                        )
+                    },
                     onOpenMovies = { navController.navigate(Routes.browser(ContentType.MOVIE)) },
                     onOpenSeries = { navController.navigate(Routes.browser(ContentType.SERIES)) },
                     onRefreshType = { viewModel.refreshContentType(it) },
@@ -416,6 +468,14 @@ fun UniversalTvApp(
                 .navigationBarsPadding()
                 .padding(16.dp)
         )
+
+        if (showIntro) {
+            IntroSplashOverlay(
+                exitProgress = introExitProgress,
+                isExiting = isExitingIntro,
+                onStartExit = { isExitingIntro = true }
+            )
+        }
     }
 
     if (showAddSourceDialog) {

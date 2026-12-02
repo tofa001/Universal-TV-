@@ -18,6 +18,7 @@ import com.example.data.remote.XtreamVodDetailInfo
 import com.example.data.repository.IptvRepository
 import com.example.data.repository.SeriesDetailResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,7 +46,8 @@ data class PlayerLaunchRequest(
     val channel: ChannelEntity,
     val streamUrlOverride: String? = null,
     val episodeTitle: String? = null,
-    val zapQueue: List<ChannelEntity> = emptyList()
+    val zapQueue: List<ChannelEntity> = emptyList(),
+    val openOverlayOnStart: Boolean = false
 )
 
 data class MediaDetailUiState(
@@ -529,28 +531,87 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _mediaDetailState.value = null
     }
 
+    private var postSwitchJob: Job? = null
+
+    fun openLiveTvDirect(
+        onLaunched: () -> Unit,
+        onNoChannels: () -> Unit
+    ) {
+        val src = activeSource.value
+        if (src == null) {
+            onNoChannels()
+            return
+        }
+
+        val currentSettings = settings.value
+        val cachedLive = browserFlows[ContentType.LIVE]?.value
+        if (cachedLive != null && !cachedLive.isLoading && cachedLive.channels.isNotEmpty()) {
+            val unlocked = cachedLive.channels.filterNot {
+                isChannelLocked(it, currentSettings, cachedLive.categories)
+            }
+            val startChannel = unlocked
+                .filter { it.lastWatchedAt > 0L }
+                .maxByOrNull { it.lastWatchedAt }
+                ?: unlocked.firstOrNull()
+                ?: cachedLive.channels.firstOrNull()
+
+            if (startChannel != null) {
+                launchPlayer(
+                    channel = startChannel,
+                    zapQueue = unlocked.ifEmpty { cachedLive.channels },
+                    openOverlayOnStart = true
+                )
+                onLaunched()
+                return
+            }
+        }
+
+        viewModelScope.launch {
+            val topLive = repository.getTopLiveChannels(src.id, limit = 80)
+            if (topLive.isEmpty()) {
+                onNoChannels()
+                return@launch
+            }
+            val allCats = allCategoriesForActiveSource.value.filter { it.contentType == ContentType.LIVE }
+            val unlocked = topLive.filterNot { isChannelLocked(it, currentSettings, allCats) }
+            val startChannel = unlocked.firstOrNull() ?: topLive.first()
+            launchPlayer(
+                channel = startChannel,
+                zapQueue = unlocked.ifEmpty { topLive },
+                openOverlayOnStart = true
+            )
+            onLaunched()
+        }
+    }
+
     fun launchPlayer(
         channel: ChannelEntity,
         zapQueue: List<ChannelEntity> = emptyList(),
-        episode: XtreamEpisodeDto? = null
+        episode: XtreamEpisodeDto? = null,
+        openOverlayOnStart: Boolean = false
     ) {
         val src = activeSource.value
         val overrideUrl = if (episode != null && src != null) {
             repository.buildXtreamEpisodeUrl(src, episode)
         } else null
 
-        viewModelScope.launch {
+        _currentPlayerRequest.value = PlayerLaunchRequest(
+            channel = channel,
+            streamUrlOverride = overrideUrl,
+            episodeTitle = episode?.let { "S${it.season}E${it.episodeNum} • ${it.title}" },
+            zapQueue = zapQueue,
+            openOverlayOnStart = openOverlayOnStart
+        )
+
+        // Defer history write + short EPG fetch slightly so SQLite/Room updates don't compete with ExoPlayer startup
+        postSwitchJob?.cancel()
+        postSwitchJob = viewModelScope.launch {
+            delay(1400L)
             repository.recordWatchHistory(channel.id, channel.watchPositionMs)
             if (channel.contentType == ContentType.LIVE) {
                 fetchShortEpgForChannel(channel)
             }
         }
-        _currentPlayerRequest.value = PlayerLaunchRequest(
-            channel = channel,
-            streamUrlOverride = overrideUrl,
-            episodeTitle = episode?.let { "S${it.season}E${it.episodeNum} • ${it.title}" },
-            zapQueue = zapQueue
-        )
     }
 
     fun updateCurrentChannelPosition(channelId: String, positionMs: Long) {

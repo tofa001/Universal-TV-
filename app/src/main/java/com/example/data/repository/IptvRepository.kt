@@ -52,6 +52,9 @@ class IptvRepository(
     fun observeTopChannels(sourceId: Long, contentType: String, limit: Int): Flow<List<ChannelEntity>> =
         dao.observeTopChannelsByType(sourceId, contentType, limit)
 
+    suspend fun getTopLiveChannels(sourceId: Long, limit: Int = 50): List<ChannelEntity> =
+        dao.getTopLiveChannels(sourceId, limit)
+
     fun observeChannels(sourceId: Long, contentType: String, categoryId: String?): Flow<List<ChannelEntity>> =
         if (categoryId.isNullOrBlank()) {
             dao.observeChannelsByType(sourceId, contentType)

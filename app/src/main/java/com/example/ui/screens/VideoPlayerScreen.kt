@@ -106,7 +106,12 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -161,9 +166,9 @@ fun VideoPlayerScreen(
     val streamUrl = request.streamUrlOverride ?: channel.streamUrl
     val isLive = channel.contentType == ContentType.LIVE
 
-    var showControls by remember { mutableStateOf(!isLive) }
+    var showControls by remember { mutableStateOf(!isLive && !request.openOverlayOnStart) }
     var isScreenLocked by remember { mutableStateOf(false) }
-    var showChannelDrawer by remember { mutableStateOf(false) }
+    var showChannelDrawer by remember { mutableStateOf(request.openOverlayOnStart) }
     var showCategoriesPane by remember { mutableStateOf(false) }
     var showZapBanner by remember { mutableStateOf(false) }
     var zapBannerToken by remember { mutableIntStateOf(0) }
@@ -187,16 +192,45 @@ fun VideoPlayerScreen(
         )
     }
 
-    var channelFocusTrigger by remember { mutableIntStateOf(0) }
+    var channelFocusTrigger by remember { mutableIntStateOf(if (request.openOverlayOnStart) 1 else 0) }
     var categoryFocusTrigger by remember { mutableIntStateOf(0) }
 
     val playerFocusRequester = remember { FocusRequester() }
     val hudPlayFocusRequester = remember { FocusRequester() }
 
     val exoPlayer = remember(context) {
-        ExoPlayer.Builder(context).build().apply {
-            playWhenReady = true
-        }
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("UniversalTV-IPTV/1.0 (Android)")
+            .setAllowCrossProtocolRedirects(true)
+            .setKeepPostFor302Redirects(true)
+            .setConnectTimeoutMs(8_000)
+            .setReadTimeoutMs(15_000)
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 8_000,
+                /* maxBufferMs = */ 25_000,
+                /* bufferForPlaybackMs = */ 500,
+                /* bufferForPlaybackAfterRebufferMs = */ 1_200
+            )
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+
+        val trackSelector = DefaultTrackSelector(context)
+
+        ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(context).setDataSourceFactory(httpFactory)
+            )
+            .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                playWhenReady = true
+            }
     }
 
     // Keep screen on while watching
@@ -236,8 +270,17 @@ fun VideoPlayerScreen(
             playerError = "Stream URL is empty for this channel."
             return@LaunchedEffect
         }
-        val mediaItem = MediaItem.fromUri(streamUrl)
-        exoPlayer.setMediaItem(mediaItem)
+        val mediaBuilder = MediaItem.Builder().setUri(streamUrl)
+        if (isLive) {
+            mediaBuilder.setLiveConfiguration(
+                MediaItem.LiveConfiguration.Builder()
+                    .setTargetOffsetMs(2_000L)
+                    .setMinOffsetMs(800L)
+                    .setMaxOffsetMs(6_000L)
+                    .build()
+            )
+        }
+        exoPlayer.setMediaItem(mediaBuilder.build(), /* resetPosition = */ true)
         exoPlayer.prepare()
         if (!isLive && channel.watchPositionMs > 5000L) {
             exoPlayer.seekTo(channel.watchPositionMs)
@@ -997,7 +1040,9 @@ fun VideoPlayerScreen(
                 },
                 onSelectChannel = { selected ->
                     blockNextConfirmKeyUp = true
-                    onSwitchChannel(selected, overlayChannels)
+                    if (selected.id != channel.id) {
+                        onSwitchChannel(selected, overlayChannels)
+                    }
                     showCategoriesPane = false
                     showChannelDrawer = false
                 }
