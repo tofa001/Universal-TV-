@@ -208,17 +208,21 @@ fun UniversalTvApp(
                 arguments = listOf(navArgument("contentType") { type = NavType.StringType })
             ) { backStackEntry ->
                 val contentType = backStackEntry.arguments?.getString("contentType") ?: ContentType.LIVE
-                val cats by remember(contentType) {
-                    viewModel.categoriesFor(contentType)
-                }.collectAsStateWithLifecycle(emptyList())
-                val channels by remember(contentType) {
-                    viewModel.channelsFor(contentType, null)
-                }.collectAsStateWithLifecycle(emptyList())
+                val browserState by remember(contentType) {
+                    viewModel.browserStateFor(contentType)
+                }.collectAsStateWithLifecycle()
+                val expectedCount = when (contentType) {
+                    ContentType.MOVIE -> movieCount
+                    ContentType.SERIES -> seriesCount
+                    else -> liveCount
+                }
 
                 ChannelBrowserScreen(
                     contentType = contentType,
-                    categories = cats,
-                    channels = channels,
+                    categories = browserState.categories,
+                    channels = browserState.channels,
+                    isLoading = browserState.isLoading,
+                    expectedCount = expectedCount,
                     epgPrograms = epgWindowPrograms,
                     settings = settings,
                     unlockedSessionCategories = unlockedCategories,
@@ -369,13 +373,11 @@ fun UniversalTvApp(
                         viewModel.observeChannelEpg(request.channel.epgChannelId)
                     }.collectAsStateWithLifecycle(emptyList())
 
-                    val rawCategories by remember(request.channel.contentType) {
-                        viewModel.categoriesFor(request.channel.contentType)
-                    }.collectAsStateWithLifecycle(emptyList())
-
-                    val rawChannels by remember(request.channel.contentType) {
-                        viewModel.channelsFor(request.channel.contentType, null)
-                    }.collectAsStateWithLifecycle(emptyList())
+                    val browserState by remember(request.channel.contentType) {
+                        viewModel.browserStateFor(request.channel.contentType)
+                    }.collectAsStateWithLifecycle()
+                    val rawCategories = browserState.categories
+                    val rawChannels = browserState.channels
 
                     val overlayUnlockedCategories = remember(rawCategories, settings, unlockedCategories) {
                         rawCategories.filter { !viewModel.isCategoryLocked(it, settings) }

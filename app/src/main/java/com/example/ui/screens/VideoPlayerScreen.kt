@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import android.app.Activity
 import android.view.KeyEvent as AndroidKeyEvent
+import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -189,6 +190,9 @@ fun VideoPlayerScreen(
     var channelFocusTrigger by remember { mutableIntStateOf(0) }
     var categoryFocusTrigger by remember { mutableIntStateOf(0) }
 
+    val playerFocusRequester = remember { FocusRequester() }
+    val hudPlayFocusRequester = remember { FocusRequester() }
+
     val exoPlayer = remember(context) {
         ExoPlayer.Builder(context).build().apply {
             playWhenReady = true
@@ -314,8 +318,12 @@ fun VideoPlayerScreen(
     }
 
     // Build bouquets & overlay channels list
-    val sourceChannels = remember(allOverlayChannels, request.zapQueue) {
-        if (allOverlayChannels.isNotEmpty()) allOverlayChannels else request.zapQueue
+    val sourceChannels = remember(allOverlayChannels, request.zapQueue, channel) {
+        when {
+            allOverlayChannels.isNotEmpty() -> allOverlayChannels
+            request.zapQueue.isNotEmpty() -> request.zapQueue
+            else -> listOf(channel)
+        }
     }
 
     val liveChannelRecord = remember(sourceChannels, channel) {
@@ -381,6 +389,20 @@ fun VideoPlayerScreen(
         onSwitchChannel(zapQueue[nextIdx], zapQueue)
         zapBannerToken++
         return true
+    }
+
+    LaunchedEffect(showChannelDrawer, showControls, isScreenLocked) {
+        if (!showChannelDrawer && (!showControls || isScreenLocked)) {
+            repeat(2) {
+                withFrameNanos { }
+                if (runCatching { playerFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
+        } else if (showControls && !showChannelDrawer && !isScreenLocked) {
+            repeat(2) {
+                withFrameNanos { }
+                if (runCatching { hudPlayFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
+        }
     }
 
     Box(
@@ -506,6 +528,8 @@ fun VideoPlayerScreen(
                     else -> false
                 }
             }
+            .focusRequester(playerFocusRequester)
+            .focusable(enabled = !showChannelDrawer && (!showControls || isScreenLocked))
             // Use pointerInput tap gestures so D-Pad OK KeyUp never triggers root tap dismissal
             .pointerInput(Unit) {
                 detectTapGestures {
@@ -523,6 +547,9 @@ fun VideoPlayerScreen(
             factory = { ctx ->
                 PlayerView(ctx).apply {
                     useController = false
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
                     player = exoPlayer
                     this.resizeMode = resizeMode
                 }
@@ -827,6 +854,7 @@ fun VideoPlayerScreen(
                             .size(68.dp)
                             .clip(CircleShape)
                             .background(BroadcastBlue.copy(alpha = 0.88f))
+                            .focusRequester(hudPlayFocusRequester)
                             .testTag("player_play_pause_button")
                     ) {
                         Icon(
@@ -1012,19 +1040,25 @@ private fun TvDualChannelOverlay(
     LaunchedEffect(showCategoriesPane, categoryFocusTrigger) {
         if (showCategoriesPane && bouquets.isNotEmpty()) {
             categoryListState.scrollToItem(selectedBouquetIndex)
-            withFrameNanos { }
-            runCatching { targetCategoryFocusRequester.requestFocus() }
+            repeat(2) {
+                withFrameNanos { }
+                if (runCatching { targetCategoryFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
         }
     }
 
     LaunchedEffect(channelFocusTrigger, channels.isEmpty()) {
         if (channels.isNotEmpty()) {
             channelListState.scrollToItem(targetChannelIndex)
-            withFrameNanos { }
-            runCatching { targetChannelFocusRequester.requestFocus() }
+            repeat(2) {
+                withFrameNanos { }
+                if (runCatching { targetChannelFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
         } else {
-            withFrameNanos { }
-            runCatching { emptyStateFocusRequester.requestFocus() }
+            repeat(2) {
+                withFrameNanos { }
+                if (runCatching { emptyStateFocusRequester.requestFocus() }.isSuccess) return@LaunchedEffect
+            }
         }
     }
 

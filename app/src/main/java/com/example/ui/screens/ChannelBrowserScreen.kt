@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -93,6 +94,8 @@ fun ChannelBrowserScreen(
     contentType: String,
     categories: List<CategoryEntity>,
     channels: List<ChannelEntity>,
+    isLoading: Boolean = false,
+    expectedCount: Int = 0,
     epgPrograms: List<EpgProgramEntity>,
     settings: UserSettings,
     unlockedSessionCategories: Set<String>,
@@ -218,8 +221,13 @@ fun ChannelBrowserScreen(
                         shape = RoundedCornerShape(8.dp),
                         color = NavySurfaceElevated
                     ) {
+                        val badgeCount = if (isLoading && channels.isEmpty() && expectedCount > 0) {
+                            expectedCount
+                        } else {
+                            filteredChannels.size
+                        }
                         Text(
-                            text = "${filteredChannels.size}",
+                            text = if (isLoading && channels.isEmpty() && expectedCount == 0) "..." else "$badgeCount",
                             style = MaterialTheme.typography.labelLarge,
                             color = TextSecondary,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -293,7 +301,27 @@ fun ChannelBrowserScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                if (channels.isEmpty()) {
+                if ((isLoading || (expectedCount > 0 && channels.isEmpty())) && channels.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(
+                                color = accentColor,
+                                modifier = Modifier.size(44.dp)
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = "Loading $screenTitle...",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                } else if (channels.isEmpty()) {
                     // Empty State
                     Box(
                         modifier = Modifier

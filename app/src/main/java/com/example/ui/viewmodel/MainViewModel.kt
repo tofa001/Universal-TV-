@@ -30,8 +30,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+
+data class BrowserDataState(
+    val isLoading: Boolean = true,
+    val categories: List<CategoryEntity> = emptyList(),
+    val channels: List<ChannelEntity> = emptyList()
+)
 
 data class PlayerLaunchRequest(
     val channel: ChannelEntity,
@@ -156,6 +164,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val uiMessages = _uiMessages.asSharedFlow()
+
+    private val browserFlows = ConcurrentHashMap<String, StateFlow<BrowserDataState>>()
+
+    fun browserStateFor(contentType: String): StateFlow<BrowserDataState> =
+        browserFlows.getOrPut(contentType) {
+            activeSource.flatMapLatest { src ->
+                if (src == null) {
+                    flowOf(BrowserDataState(isLoading = false))
+                } else {
+                    combine(
+                        repository.observeCategories(src.id, contentType),
+                        repository.observeChannels(src.id, contentType, null)
+                    ) { cats, chs ->
+                        BrowserDataState(
+                            isLoading = false,
+                            categories = cats,
+                            channels = chs
+                        )
+                    }.onStart {
+                        emit(BrowserDataState(isLoading = true))
+                    }
+                }
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(120_000L),
+                BrowserDataState(isLoading = activeSource.value != null || _syncState.value is SyncState.Syncing)
+            )
+        }
 
     fun categoriesFor(contentType: String): Flow<List<CategoryEntity>> =
         activeSource.flatMapLatest { src ->
