@@ -18,15 +18,16 @@ import com.example.data.remote.NetworkClientFactory
 import com.example.data.remote.XmltvParser
 import com.example.data.remote.XtreamEpisodeDto
 import com.example.data.remote.XtreamSeriesDetailInfo
+import com.example.data.remote.XtreamStreamParser
 import com.example.data.remote.XtreamVodDetailInfo
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 
 data class SeriesDetailResult(
     val info: XtreamSeriesDetailInfo?,
@@ -47,6 +48,9 @@ class IptvRepository(
 
     fun observeAllCategories(sourceId: Long): Flow<List<CategoryEntity>> =
         dao.observeAllCategoriesForSource(sourceId)
+
+    fun observeTopChannels(sourceId: Long, contentType: String, limit: Int): Flow<List<ChannelEntity>> =
+        dao.observeTopChannelsByType(sourceId, contentType, limit)
 
     fun observeChannels(sourceId: Long, contentType: String, categoryId: String?): Flow<List<ChannelEntity>> =
         if (categoryId.isNullOrBlank()) {
@@ -125,12 +129,17 @@ class IptvRepository(
         profileName: String,
         serverUrl: String,
         username: String,
-        password: String
+        password: String,
+        onProgress: (String) -> Unit = {}
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
             val normalizedUrl = NetworkClientFactory.normalizeBaseUrl(serverUrl)
+            val cleanUser = username.trim()
+            val cleanPass = password.trim()
+            onProgress("Connecting & verifying Xtream account...")
+
             val api = NetworkClientFactory.createXtreamService(normalizedUrl)
-            val auth = api.authenticate(username.trim(), password.trim())
+            val auth = api.authenticate(cleanUser, cleanPass)
             val userInfo = auth.userInfo
                 ?: throw IllegalStateException("Server did not return Xtream user information.")
             if (userInfo.username.isBlank()) {
@@ -138,14 +147,14 @@ class IptvRepository(
             }
 
             val expSec = userInfo.expDate.toLongOrNull()
-            val epgUrl = "${normalizedUrl}xmltv.php?username=${username.trim()}&password=${password.trim()}"
+            val epgUrl = "${normalizedUrl}xmltv.php?username=$cleanUser&password=$cleanPass"
             val now = System.currentTimeMillis()
             val newSource = PlaylistSourceEntity(
                 name = profileName.ifBlank { userInfo.username },
                 type = SourceType.XTREAM,
                 serverUrl = normalizedUrl,
-                username = username.trim(),
-                password = password.trim(),
+                username = cleanUser,
+                password = cleanPass,
                 epgUrl = epgUrl,
                 accountStatus = userInfo.status.ifBlank { "Active" },
                 expirationEpochSec = expSec,
@@ -154,91 +163,117 @@ class IptvRepository(
                 lastSyncedLiveAt = now,
                 lastSyncedMoviesAt = now,
                 lastSyncedSeriesAt = now,
-                isActive = true
+                isActive = false
             )
 
             val insertedId = dao.insertSource(newSource)
-            dao.setActiveSource(insertedId)
             val savedSource = dao.getSourceById(insertedId) ?: newSource.copy(id = insertedId)
-
             val liveFormat = preferences.settingsFlow.first().preferredLiveFormat
-            coroutineScope {
-                val liveJob = async { syncXtreamLiveInternal(savedSource, liveFormat) }
-                val vodJob = async { syncXtreamMoviesInternal(savedSource) }
-                val seriesJob = async { syncXtreamSeriesInternal(savedSource) }
-                liveJob.await()
-                vodJob.await()
-                seriesJob.await()
+
+            // Process catalogs sequentially with streaming JSON so low-RAM TVs never freeze or OOM
+            var firstError: Throwable? = null
+            onProgress("Loading Live TV channels...")
+            val liveCount = runCatching { syncXtreamLiveInternal(savedSource, liveFormat, onProgress) }
+                .onFailure { firstError = it }
+                .getOrDefault(0)
+
+            onProgress("Loading Movies...")
+            val vodCount = runCatching { syncXtreamMoviesInternal(savedSource, onProgress) }
+                .onFailure { if (firstError == null) firstError = it }
+                .getOrDefault(0)
+
+            onProgress("Loading Series...")
+            val seriesCount = runCatching { syncXtreamSeriesInternal(savedSource, onProgress) }
+                .onFailure { if (firstError == null) firstError = it }
+                .getOrDefault(0)
+
+            if (liveCount == 0 && vodCount == 0 && seriesCount == 0) {
+                dao.deleteSourceCompletely(insertedId)
+                throw firstError ?: IllegalStateException("No channels, movies, or series returned by this Xtream server.")
             }
-            savedSource
+
+            dao.setActiveSource(insertedId)
+            dao.getSourceById(insertedId) ?: savedSource.copy(isActive = true)
         }
     }
 
     suspend fun addM3uFromUrl(
         playlistName: String,
         m3uUrl: String,
-        customEpgUrl: String
+        customEpgUrl: String,
+        onProgress: (String) -> Unit = {}
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
             val trimmedUrl = m3uUrl.trim()
+            onProgress("Downloading M3U playlist...")
             val request = Request.Builder().url(trimmedUrl).build()
-            val response = NetworkClientFactory.sharedOkHttpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("HTTP ${response.code}: Unable to fetch M3U playlist.")
+            NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("HTTP ${response.code}: Unable to fetch M3U playlist.")
+                }
+                val body = response.body ?: throw IllegalStateException("Empty response from M3U URL.")
+                saveStreamingM3u(
+                    name = playlistName.ifBlank { "M3U Playlist" },
+                    sourceType = SourceType.M3U_URL,
+                    m3uUrl = trimmedUrl,
+                    customEpgUrl = customEpgUrl.trim(),
+                    inputStream = body.byteStream(),
+                    onProgress = onProgress
+                )
             }
-            val body = response.body ?: throw IllegalStateException("Empty response from M3U URL.")
-            val bytes = body.bytes()
-            saveParsedM3u(
-                name = playlistName.ifBlank { "M3U Playlist" },
-                sourceType = SourceType.M3U_URL,
-                m3uUrl = trimmedUrl,
-                customEpgUrl = customEpgUrl.trim(),
-                bytes = bytes
-            )
         }
     }
 
     suspend fun addM3uFromFileUri(
         playlistName: String,
         uri: Uri,
-        customEpgUrl: String
+        customEpgUrl: String,
+        onProgress: (String) -> Unit = {}
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            onProgress("Importing local M3U file...")
+            val stream = context.contentResolver.openInputStream(uri)
                 ?: throw IllegalStateException("Could not open selected M3U file.")
-            saveParsedM3u(
-                name = playlistName.ifBlank { "Local M3U" },
-                sourceType = SourceType.M3U_FILE,
-                m3uUrl = uri.toString(),
-                customEpgUrl = customEpgUrl.trim(),
-                bytes = bytes
-            )
+            stream.use { input ->
+                saveStreamingM3u(
+                    name = playlistName.ifBlank { "Local M3U" },
+                    sourceType = SourceType.M3U_FILE,
+                    m3uUrl = uri.toString(),
+                    customEpgUrl = customEpgUrl.trim(),
+                    inputStream = input,
+                    onProgress = onProgress
+                )
+            }
         }
     }
 
     suspend fun addM3uFromText(
         playlistName: String,
         rawM3uText: String,
-        customEpgUrl: String
+        customEpgUrl: String,
+        onProgress: (String) -> Unit = {}
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
-            val bytes = rawM3uText.toByteArray(Charsets.UTF_8)
-            saveParsedM3u(
-                name = playlistName.ifBlank { "Custom M3U" },
-                sourceType = SourceType.M3U_TEXT,
-                m3uUrl = "",
-                customEpgUrl = customEpgUrl.trim(),
-                bytes = bytes
-            )
+            ByteArrayInputStream(rawM3uText.toByteArray(Charsets.UTF_8)).use { input ->
+                saveStreamingM3u(
+                    name = playlistName.ifBlank { "Custom M3U" },
+                    sourceType = SourceType.M3U_TEXT,
+                    m3uUrl = "",
+                    customEpgUrl = customEpgUrl.trim(),
+                    inputStream = input,
+                    onProgress = onProgress
+                )
+            }
         }
     }
 
-    private suspend fun saveParsedM3u(
+    private suspend fun saveStreamingM3u(
         name: String,
         sourceType: String,
         m3uUrl: String,
         customEpgUrl: String,
-        bytes: ByteArray
+        inputStream: InputStream,
+        onProgress: (String) -> Unit
     ): PlaylistSourceEntity {
         val now = System.currentTimeMillis()
         val tempSource = PlaylistSourceEntity(
@@ -250,57 +285,94 @@ class IptvRepository(
             lastSyncedLiveAt = now,
             lastSyncedMoviesAt = now,
             lastSyncedSeriesAt = now,
-            isActive = true
+            isActive = false
         )
         val sourceId = dao.insertSource(tempSource)
-        dao.setActiveSource(sourceId)
 
-        val parsed = M3uParser.parse(sourceId, ByteArrayInputStream(bytes))
-        if (parsed.channels.isEmpty()) {
+        var detectedEpg = ""
+        val categories = ArrayList<CategoryEntity>(64)
+        var totalChannels = 0
+
+        try {
+            M3uParser.parseStreaming(
+                sourceId = sourceId,
+                inputStream = inputStream,
+                batchSize = 500,
+                onEpgDetected = { detectedEpg = it },
+                onNewCategory = { categories.add(it) },
+                onChannelBatch = { batch ->
+                    dao.insertChannels(batch)
+                    totalChannels += batch.size
+                    if (totalChannels % 1500 == 0 || totalChannels <= 500) {
+                        onProgress("Loading playlist ($totalChannels channels)...")
+                    }
+                }
+            )
+            if (totalChannels == 0) {
+                dao.deleteSourceCompletely(sourceId)
+                throw IllegalStateException("No playable channels found in this M3U playlist.")
+            }
+
+            if (categories.isNotEmpty()) {
+                categories.chunked(250).forEach { dao.insertCategories(it) }
+            }
+
+            val resolvedEpg = customEpgUrl.ifBlank { detectedEpg }
+            val finalSource = tempSource.copy(id = sourceId, epgUrl = resolvedEpg, isActive = true)
+            dao.setActiveSource(sourceId)
+            dao.updateSource(finalSource)
+            return finalSource
+        } catch (t: Throwable) {
             dao.deleteSourceCompletely(sourceId)
-            throw IllegalStateException("No playable channels found in this M3U playlist.")
+            throw t
         }
-
-        val resolvedEpg = customEpgUrl.ifBlank { parsed.detectedEpgUrl }
-        val finalSource = tempSource.copy(id = sourceId, epgUrl = resolvedEpg)
-        dao.updateSource(finalSource)
-
-        listOf(ContentType.LIVE, ContentType.MOVIE, ContentType.SERIES).forEach { type ->
-            val cats = parsed.categories.filter { it.contentType == type }
-            val chans = parsed.channels.filter { it.contentType == type }
-            dao.replaceContentForType(sourceId, type, cats, chans)
-        }
-        return finalSource
     }
 
-    suspend fun refreshContentType(source: PlaylistSourceEntity, contentType: String): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                when (source.type) {
-                    SourceType.XTREAM -> {
-                        val liveFormat = preferences.settingsFlow.first().preferredLiveFormat
-                        when (contentType) {
-                            ContentType.LIVE -> syncXtreamLiveInternal(source, liveFormat)
-                            ContentType.MOVIE -> syncXtreamMoviesInternal(source)
-                            ContentType.SERIES -> syncXtreamSeriesInternal(source)
-                        }
+    suspend fun refreshContentType(
+        source: PlaylistSourceEntity,
+        contentType: String,
+        onProgress: (String) -> Unit = {}
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            when (source.type) {
+                SourceType.XTREAM -> {
+                    val liveFormat = preferences.settingsFlow.first().preferredLiveFormat
+                    when (contentType) {
+                        ContentType.LIVE -> syncXtreamLiveInternal(source, liveFormat, onProgress)
+                        ContentType.MOVIE -> syncXtreamMoviesInternal(source, onProgress)
+                        ContentType.SERIES -> syncXtreamSeriesInternal(source, onProgress)
                     }
-                    SourceType.M3U_URL -> {
-                        if (source.m3uUrl.isNotBlank()) {
-                            val request = Request.Builder().url(source.m3uUrl).build()
-                            val response = NetworkClientFactory.sharedOkHttpClient.newCall(request).execute()
+                }
+                SourceType.M3U_URL -> {
+                    if (source.m3uUrl.isNotBlank()) {
+                        onProgress("Downloading M3U playlist...")
+                        val request = Request.Builder().url(source.m3uUrl).build()
+                        NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
                             if (!response.isSuccessful) {
                                 throw IllegalStateException("HTTP ${response.code} refreshing M3U.")
                             }
-                            val bytes = response.body?.bytes()
-                                ?: throw IllegalStateException("Empty M3U response.")
+                            val body = response.body ?: throw IllegalStateException("Empty M3U response.")
                             val favIds = dao.getFavoriteIds(source.id).toHashSet()
-                            val parsed = M3uParser.parse(source.id, ByteArrayInputStream(bytes))
-                            listOf(ContentType.LIVE, ContentType.MOVIE, ContentType.SERIES).forEach { type ->
-                                val cats = parsed.categories.filter { it.contentType == type }
-                                val chans = parsed.channels.filter { it.contentType == type }
-                                    .map { if (favIds.contains(it.id)) it.copy(isFavorite = true) else it }
-                                dao.replaceContentForType(source.id, type, cats, chans)
+                            val categories = ArrayList<CategoryEntity>(64)
+
+                            dao.deleteAllCategoriesForSource(source.id)
+                            dao.deleteAllChannelsForSource(source.id)
+
+                            var total = 0
+                            M3uParser.parseStreaming(
+                                sourceId = source.id,
+                                inputStream = body.byteStream(),
+                                favIds = favIds,
+                                batchSize = 500,
+                                onNewCategory = { categories.add(it) },
+                                onChannelBatch = { batch ->
+                                    dao.insertChannels(batch)
+                                    total += batch.size
+                                    onProgress("Refreshing playlist ($total items)...")
+                                }
+                            )
+                            if (categories.isNotEmpty()) {
+                                categories.chunked(250).forEach { dao.insertCategories(it) }
                             }
                             val now = System.currentTimeMillis()
                             dao.updateSource(
@@ -312,155 +384,174 @@ class IptvRepository(
                             )
                         }
                     }
-                    else -> {
-                        val now = System.currentTimeMillis()
-                        dao.updateSource(
-                            source.copy(
-                                lastSyncedLiveAt = now,
-                                lastSyncedMoviesAt = now,
-                                lastSyncedSeriesAt = now
-                            )
+                }
+                else -> {
+                    val now = System.currentTimeMillis()
+                    dao.updateSource(
+                        source.copy(
+                            lastSyncedLiveAt = now,
+                            lastSyncedMoviesAt = now,
+                            lastSyncedSeriesAt = now
                         )
-                    }
+                    )
                 }
             }
         }
+    }
 
-    private suspend fun syncXtreamLiveInternal(source: PlaylistSourceEntity, format: String) {
-        val api = NetworkClientFactory.createXtreamService(source.serverUrl)
+    private fun buildXtreamActionUrl(source: PlaylistSourceEntity, action: String): String {
+        val base = "${source.serverUrl}player_api.php".toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("Invalid Xtream server URL: ${source.serverUrl}")
+        return base.newBuilder()
+            .addQueryParameter("username", source.username)
+            .addQueryParameter("password", source.password)
+            .addQueryParameter("action", action)
+            .build()
+            .toString()
+    }
+
+    private fun fetchXtreamCategories(
+        source: PlaylistSourceEntity,
+        action: String,
+        contentType: String,
+        defaultName: String
+    ): List<CategoryEntity> {
+        val req = Request.Builder().url(buildXtreamActionUrl(source, action)).build()
+        return NetworkClientFactory.sharedOkHttpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@use emptyList()
+            val body = resp.body ?: return@use emptyList()
+            XtreamStreamParser.parseCategories(body.source(), source.id, contentType, defaultName)
+        }
+    }
+
+    private suspend fun syncXtreamLiveInternal(
+        source: PlaylistSourceEntity,
+        format: String,
+        onProgress: (String) -> Unit
+    ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
-        val categoriesDto = api.getLiveCategories(source.username, source.password)
-        val streamsDto = api.getLiveStreams(source.username, source.password)
+        val categories = runCatching {
+            fetchXtreamCategories(source, "get_live_categories", ContentType.LIVE, "Live Category")
+        }.getOrDefault(emptyList())
+        val catNameById = categories.associate { it.categoryId to it.name }
 
-        val catNameById = categoriesDto.associate { it.categoryId to it.categoryName }
-        val categories = categoriesDto.mapIndexed { idx, dto ->
-            CategoryEntity(
-                id = "${source.id}_${ContentType.LIVE}_${dto.categoryId}",
-                sourceId = source.id,
-                categoryId = dto.categoryId,
-                name = dto.categoryName.ifBlank { "Live Category" },
-                contentType = ContentType.LIVE,
-                isAdultHint = M3uParser.isAdultCategory(dto.categoryName),
-                sortOrder = idx
-            )
+        val req = Request.Builder().url(buildXtreamActionUrl(source, "get_live_streams")).build()
+        var insertedCount = 0
+        NetworkClientFactory.sharedOkHttpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw IllegalStateException("HTTP ${resp.code} loading Live TV.")
+            }
+            val body = resp.body ?: throw IllegalStateException("Empty Live TV response.")
+            dao.deleteCategoriesByType(source.id, ContentType.LIVE)
+            dao.deleteChannelsByType(source.id, ContentType.LIVE)
+            if (categories.isNotEmpty()) {
+                categories.chunked(250).forEach { dao.insertCategories(it) }
+            }
+
+            var running = 0
+            insertedCount = XtreamStreamParser.streamLiveChannels(
+                source = body.source(),
+                playlistSource = source,
+                format = format,
+                catNameById = catNameById,
+                favIds = favIds,
+                batchSize = 500
+            ) { batch ->
+                dao.insertChannels(batch)
+                running += batch.size
+                if (running % 1500 == 0 || running <= 500) {
+                    onProgress("Loading Live TV ($running channels)...")
+                }
+            }
         }
-
-        val channels = streamsDto.mapIndexed { idx, dto ->
-            val id = "${source.id}_${ContentType.LIVE}_${dto.streamId}"
-            val ext = if (format == "ts") "ts" else "m3u8"
-            val streamUrl = "${source.serverUrl}live/${source.username}/${source.password}/${dto.streamId}.$ext"
-            ChannelEntity(
-                id = id,
-                sourceId = source.id,
-                streamId = dto.streamId,
-                name = dto.name.ifBlank { "Channel ${idx + 1}" },
-                streamUrl = streamUrl,
-                logoUrl = dto.streamIcon,
-                categoryId = dto.categoryId,
-                categoryName = catNameById[dto.categoryId] ?: "Live TV",
-                contentType = ContentType.LIVE,
-                epgChannelId = dto.epgChannelId.ifBlank { dto.streamId },
-                containerExtension = ext,
-                streamNumber = dto.num.toIntOrNull() ?: (idx + 1),
-                isFavorite = favIds.contains(id)
-            )
-        }
-
-        dao.replaceContentForType(source.id, ContentType.LIVE, categories, channels)
         dao.getSourceById(source.id)?.let { current ->
             dao.updateSource(current.copy(lastSyncedLiveAt = System.currentTimeMillis()))
         }
+        return insertedCount
     }
 
-    private suspend fun syncXtreamMoviesInternal(source: PlaylistSourceEntity) {
-        val api = NetworkClientFactory.createXtreamService(source.serverUrl)
+    private suspend fun syncXtreamMoviesInternal(
+        source: PlaylistSourceEntity,
+        onProgress: (String) -> Unit
+    ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
-        val categoriesDto = runCatching { api.getVodCategories(source.username, source.password) }.getOrDefault(emptyList())
-        val streamsDto = runCatching { api.getVodStreams(source.username, source.password) }.getOrDefault(emptyList())
+        val categories = runCatching {
+            fetchXtreamCategories(source, "get_vod_categories", ContentType.MOVIE, "Movies")
+        }.getOrDefault(emptyList())
+        val catNameById = categories.associate { it.categoryId to it.name }
 
-        val catNameById = categoriesDto.associate { it.categoryId to it.categoryName }
-        val categories = categoriesDto.mapIndexed { idx, dto ->
-            CategoryEntity(
-                id = "${source.id}_${ContentType.MOVIE}_${dto.categoryId}",
-                sourceId = source.id,
-                categoryId = dto.categoryId,
-                name = dto.categoryName.ifBlank { "Movies" },
-                contentType = ContentType.MOVIE,
-                isAdultHint = M3uParser.isAdultCategory(dto.categoryName),
-                sortOrder = idx
-            )
+        val req = Request.Builder().url(buildXtreamActionUrl(source, "get_vod_streams")).build()
+        var insertedCount = 0
+        NetworkClientFactory.sharedOkHttpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@use
+            val body = resp.body ?: return@use
+            dao.deleteCategoriesByType(source.id, ContentType.MOVIE)
+            dao.deleteChannelsByType(source.id, ContentType.MOVIE)
+            if (categories.isNotEmpty()) {
+                categories.chunked(250).forEach { dao.insertCategories(it) }
+            }
+
+            var running = 0
+            insertedCount = XtreamStreamParser.streamVodChannels(
+                source = body.source(),
+                playlistSource = source,
+                catNameById = catNameById,
+                favIds = favIds,
+                batchSize = 500
+            ) { batch ->
+                dao.insertChannels(batch)
+                running += batch.size
+                if (running % 1500 == 0 || running <= 500) {
+                    onProgress("Loading Movies ($running titles)...")
+                }
+            }
         }
-
-        val channels = streamsDto.mapIndexed { idx, dto ->
-            val id = "${source.id}_${ContentType.MOVIE}_${dto.streamId}"
-            val ext = dto.containerExtension.ifBlank { "mp4" }
-            val streamUrl = "${source.serverUrl}movie/${source.username}/${source.password}/${dto.streamId}.$ext"
-            ChannelEntity(
-                id = id,
-                sourceId = source.id,
-                streamId = dto.streamId,
-                name = dto.name.ifBlank { "Movie ${idx + 1}" },
-                streamUrl = streamUrl,
-                logoUrl = dto.streamIcon,
-                categoryId = dto.categoryId,
-                categoryName = catNameById[dto.categoryId] ?: "Movies",
-                contentType = ContentType.MOVIE,
-                containerExtension = ext,
-                rating = dto.rating,
-                streamNumber = dto.num.toIntOrNull() ?: (idx + 1),
-                isFavorite = favIds.contains(id)
-            )
-        }
-
-        dao.replaceContentForType(source.id, ContentType.MOVIE, categories, channels)
         dao.getSourceById(source.id)?.let { current ->
             dao.updateSource(current.copy(lastSyncedMoviesAt = System.currentTimeMillis()))
         }
+        return insertedCount
     }
 
-    private suspend fun syncXtreamSeriesInternal(source: PlaylistSourceEntity) {
-        val api = NetworkClientFactory.createXtreamService(source.serverUrl)
+    private suspend fun syncXtreamSeriesInternal(
+        source: PlaylistSourceEntity,
+        onProgress: (String) -> Unit
+    ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
-        val categoriesDto = runCatching { api.getSeriesCategories(source.username, source.password) }.getOrDefault(emptyList())
-        val seriesDto = runCatching { api.getSeries(source.username, source.password) }.getOrDefault(emptyList())
+        val categories = runCatching {
+            fetchXtreamCategories(source, "get_series_categories", ContentType.SERIES, "Series")
+        }.getOrDefault(emptyList())
+        val catNameById = categories.associate { it.categoryId to it.name }
 
-        val catNameById = categoriesDto.associate { it.categoryId to it.categoryName }
-        val categories = categoriesDto.mapIndexed { idx, dto ->
-            CategoryEntity(
-                id = "${source.id}_${ContentType.SERIES}_${dto.categoryId}",
-                sourceId = source.id,
-                categoryId = dto.categoryId,
-                name = dto.categoryName.ifBlank { "Series" },
-                contentType = ContentType.SERIES,
-                isAdultHint = M3uParser.isAdultCategory(dto.categoryName),
-                sortOrder = idx
-            )
+        val req = Request.Builder().url(buildXtreamActionUrl(source, "get_series")).build()
+        var insertedCount = 0
+        NetworkClientFactory.sharedOkHttpClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return@use
+            val body = resp.body ?: return@use
+            dao.deleteCategoriesByType(source.id, ContentType.SERIES)
+            dao.deleteChannelsByType(source.id, ContentType.SERIES)
+            if (categories.isNotEmpty()) {
+                categories.chunked(250).forEach { dao.insertCategories(it) }
+            }
+
+            var running = 0
+            insertedCount = XtreamStreamParser.streamSeriesChannels(
+                source = body.source(),
+                playlistSource = source,
+                catNameById = catNameById,
+                favIds = favIds,
+                batchSize = 500
+            ) { batch ->
+                dao.insertChannels(batch)
+                running += batch.size
+                if (running % 1500 == 0 || running <= 500) {
+                    onProgress("Loading Series ($running shows)...")
+                }
+            }
         }
-
-        val channels = seriesDto.mapIndexed { idx, dto ->
-            val id = "${source.id}_${ContentType.SERIES}_${dto.seriesId}"
-            ChannelEntity(
-                id = id,
-                sourceId = source.id,
-                streamId = dto.seriesId,
-                name = dto.name.ifBlank { "Series ${idx + 1}" },
-                streamUrl = "", // episodes resolved via get_series_info
-                logoUrl = dto.cover,
-                categoryId = dto.categoryId,
-                categoryName = catNameById[dto.categoryId] ?: "Series",
-                contentType = ContentType.SERIES,
-                rating = dto.rating,
-                plot = dto.plot,
-                year = dto.releaseDate,
-                streamNumber = dto.num.toIntOrNull() ?: (idx + 1),
-                isFavorite = favIds.contains(id)
-            )
-        }
-
-        dao.replaceContentForType(source.id, ContentType.SERIES, categories, channels)
         dao.getSourceById(source.id)?.let { current ->
             dao.updateSource(current.copy(lastSyncedSeriesAt = System.currentTimeMillis()))
         }
+        return insertedCount
     }
 
     suspend fun fetchVodInfo(source: PlaylistSourceEntity, vodId: String): Result<XtreamVodDetailInfo?> =
@@ -497,19 +588,20 @@ class IptvRepository(
                     throw IllegalStateException("No XMLTV EPG URL configured for this playlist.")
                 }
                 val request = Request.Builder().url(url).build()
-                val response = NetworkClientFactory.sharedOkHttpClient.newCall(request).execute()
-                if (!response.isSuccessful) {
-                    throw IllegalStateException("HTTP ${response.code} downloading EPG XMLTV.")
+                NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IllegalStateException("HTTP ${response.code} downloading EPG XMLTV.")
+                    }
+                    val body = response.body ?: throw IllegalStateException("Empty EPG response.")
+                    val programs = body.byteStream().use { stream ->
+                        XmltvParser.parse(source.id, stream)
+                    }
+                    dao.replaceEpgForSource(source.id, programs)
+                    dao.getSourceById(source.id)?.let { current ->
+                        dao.updateSource(current.copy(epgUrl = url, lastSyncedEpgAt = System.currentTimeMillis()))
+                    }
+                    programs.size
                 }
-                val body = response.body ?: throw IllegalStateException("Empty EPG response.")
-                val programs = body.byteStream().use { stream ->
-                    XmltvParser.parse(source.id, stream)
-                }
-                dao.replaceEpgForSource(source.id, programs)
-                dao.getSourceById(source.id)?.let { current ->
-                    dao.updateSource(current.copy(epgUrl = url, lastSyncedEpgAt = System.currentTimeMillis()))
-                }
-                programs.size
             }
         }
 

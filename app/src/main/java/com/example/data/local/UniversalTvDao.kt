@@ -53,6 +53,9 @@ interface UniversalTvDao {
     suspend fun deleteAllCategoriesForSource(sourceId: Long)
 
     // --- Channels / VOD / Series ---
+    @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND contentType = :contentType ORDER BY streamNumber ASC, name ASC LIMIT :limit")
+    fun observeTopChannelsByType(sourceId: Long, contentType: String, limit: Int): Flow<List<ChannelEntity>>
+
     @Query("SELECT * FROM channels WHERE sourceId = :sourceId AND contentType = :contentType ORDER BY streamNumber ASC, name ASC")
     fun observeChannelsByType(sourceId: Long, contentType: String): Flow<List<ChannelEntity>>
 

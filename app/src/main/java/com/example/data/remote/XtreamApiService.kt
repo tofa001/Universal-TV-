@@ -101,7 +101,7 @@ object NetworkClientFactory {
         }
         OkHttpClient.Builder()
             .connectTimeout(25, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(120, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
@@ -128,6 +128,14 @@ object NetworkClientFactory {
             !trimmed.startsWith("https://", ignoreCase = true)
         ) {
             trimmed = "http://$trimmed"
+        }
+        val lower = trimmed.lowercase()
+        val cutIndex = listOf("/player_api.php", "/get.php", "/xmltv.php")
+            .map { lower.indexOf(it) }
+            .filter { it >= 0 }
+            .minOrNull()
+        if (cutIndex != null) {
+            trimmed = trimmed.substring(0, cutIndex)
         }
         if (!trimmed.endsWith("/")) {
             trimmed = "$trimmed/"

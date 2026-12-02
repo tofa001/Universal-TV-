@@ -1,11 +1,17 @@
 package com.example
 
+import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
+import com.example.data.local.PlaylistSourceEntity
+import com.example.data.local.SourceType
 import com.example.data.remote.M3uParser
 import com.example.data.remote.NetworkClientFactory
 import com.example.data.remote.XtreamAuthResponse
 import com.example.data.remote.XtreamLiveStreamDto
+import com.example.data.remote.XtreamStreamParser
 import com.squareup.moshi.Types
+import kotlinx.coroutines.runBlocking
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -75,5 +81,63 @@ class M3uAndXmltvParserTest {
         assertEquals("5021", streams[0].streamId)
         assertEquals("12", streams[0].categoryId)
         assertEquals("", streams[0].epgChannelId)
+    }
+
+    @Test
+    fun xtreamStreamParser_streamsBatchesAndHandlesMixedJsonTypesSafely() = runBlocking {
+        val src = PlaylistSourceEntity(
+            id = 7L,
+            name = "Panel",
+            type = SourceType.XTREAM,
+            serverUrl = "http://panel.test:8080/",
+            username = "u1",
+            password = "p1"
+        )
+
+        val catJson = """[{"category_id": 10, "category_name": "Sports HD"}, {"category_id": "20", "category_name": null}]"""
+        val cats = XtreamStreamParser.parseCategories(
+            Buffer().writeUtf8(catJson),
+            src.id,
+            ContentType.LIVE,
+            "Live"
+        )
+        assertEquals(2, cats.size)
+        assertEquals("Sports HD", cats[0].name)
+        assertEquals("Live", cats[1].name)
+
+        val catMap = cats.associate { it.categoryId to it.name }
+        val liveJson = """
+            [
+              {"num": 1, "name": "beIN 1", "stream_id": 101, "category_id": 10, "epg_channel_id": null, "extra_obj": {"a": 1}},
+              {"num": "2", "name": "News", "stream_id": "102", "category_id": "20", "stream_icon": "http://logo/n.png"},
+              {"num": 3, "name": "Docs", "stream_id": 103, "category_id": 10}
+            ]
+        """.trimIndent()
+
+        val batches = mutableListOf<List<ChannelEntity>>()
+        val totalLive = XtreamStreamParser.streamLiveChannels(
+            source = Buffer().writeUtf8(liveJson),
+            playlistSource = src,
+            format = "m3u8",
+            catNameById = catMap,
+            favIds = setOf("7_LIVE_102"),
+            batchSize = 2
+        ) { batch ->
+            batches.add(batch)
+        }
+        assertEquals(3, totalLive)
+        assertEquals(2, batches.size)
+        assertEquals("http://panel.test:8080/live/u1/p1/101.m3u8", batches[0][0].streamUrl)
+        assertEquals("Sports HD", batches[0][0].categoryName)
+        assertTrue(batches[0][1].isFavorite)
+
+        // Non-array response should not crash
+        val invalidCount = XtreamStreamParser.streamVodChannels(
+            source = Buffer().writeUtf8("""{"error":"disabled"}"""),
+            playlistSource = src,
+            catNameById = emptyMap(),
+            favIds = emptySet()
+        ) {}
+        assertEquals(0, invalidCount)
     }
 }

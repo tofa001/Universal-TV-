@@ -117,10 +117,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val featuredHighlights: StateFlow<List<ChannelEntity>> = activeSource.flatMapLatest { src ->
         if (src == null) flowOf(emptyList())
         else combine(
-            repository.observeChannels(src.id, ContentType.MOVIE, null),
-            repository.observeChannels(src.id, ContentType.LIVE, null)
+            repository.observeTopChannels(src.id, ContentType.MOVIE, 6),
+            repository.observeTopChannels(src.id, ContentType.LIVE, 4)
         ) { movies, live ->
-            (movies.take(6) + live.take(4)).take(8)
+            (movies + live).take(8)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -304,8 +304,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Authenticating Xtream Codes & loading categories...")
-            val result = repository.addXtreamAccount(profileName, serverUrl, username, password)
+            _syncState.value = SyncState.Syncing("Connecting & verifying Xtream account...")
+            val result = repository.addXtreamAccount(profileName, serverUrl, username, password) { progress ->
+                _syncState.value = SyncState.Syncing(progress)
+            }
             result.fold(
                 onSuccess = { src ->
                     _syncState.value = SyncState.Success("Connected to ${src.name}")
@@ -329,8 +331,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Downloading & parsing M3U playlist...")
-            val result = repository.addM3uFromUrl(playlistName, m3uUrl, epgUrl)
+            _syncState.value = SyncState.Syncing("Downloading M3U playlist...")
+            val result = repository.addM3uFromUrl(playlistName, m3uUrl, epgUrl) { progress ->
+                _syncState.value = SyncState.Syncing(progress)
+            }
             result.fold(
                 onSuccess = { src ->
                     _syncState.value = SyncState.Success("Loaded M3U: ${src.name}")
@@ -355,7 +359,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             _syncState.value = SyncState.Syncing("Reading local M3U file...")
-            val result = repository.addM3uFromFileUri(playlistName, uri, epgUrl)
+            val result = repository.addM3uFromFileUri(playlistName, uri, epgUrl) { progress ->
+                _syncState.value = SyncState.Syncing(progress)
+            }
             result.fold(
                 onSuccess = { src ->
                     _syncState.value = SyncState.Success("Imported ${src.name}")
@@ -380,7 +386,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         viewModelScope.launch {
             _syncState.value = SyncState.Syncing("Parsing M3U playlist text...")
-            val result = repository.addM3uFromText(playlistName, rawText, epgUrl)
+            val result = repository.addM3uFromText(playlistName, rawText, epgUrl) { progress ->
+                _syncState.value = SyncState.Syncing(progress)
+            }
             result.fold(
                 onSuccess = { src ->
                     _syncState.value = SyncState.Success("Imported ${src.name}")
@@ -404,7 +412,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             _syncState.value = SyncState.Syncing("Refreshing $contentType...")
-            repository.refreshContentType(src, contentType).fold(
+            repository.refreshContentType(src, contentType) { progress ->
+                _syncState.value = SyncState.Syncing(progress)
+            }.fold(
                 onSuccess = {
                     _syncState.value = SyncState.Success("$contentType updated.")
                     _uiMessages.tryEmit("$contentType refreshed successfully.")

@@ -421,6 +421,7 @@ fun UniversalTvApp(
     if (showAddSourceDialog) {
         AddSourceDialog(
             isSyncing = syncState is SyncState.Syncing,
+            syncMessage = (syncState as? SyncState.Syncing)?.message,
             syncError = (syncState as? SyncState.Error)?.message,
             onDismiss = { showAddSourceDialog = false },
             onAddXtream = { name, url, user, pass ->

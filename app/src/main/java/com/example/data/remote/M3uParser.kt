@@ -16,6 +16,7 @@ data class ParsedM3uPlaylist(
 object M3uParser {
 
     private val attrRegex = Regex("""([a-zA-Z0-9_-]+)=["']([^"']*)["']""")
+    @PublishedApi internal val nonAlnumRegex = Regex("[^a-z0-9]")
     private val adultKeywords = listOf("adult", "xxx", "18+", "+18", "porn", "erotic", "nsfw")
 
     fun isAdultCategory(name: String): Boolean {
@@ -24,10 +25,39 @@ object M3uParser {
     }
 
     fun parse(sourceId: Long, inputStream: InputStream): ParsedM3uPlaylist {
-        val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8))
-        var detectedEpgUrl = ""
-        val categoryMap = linkedMapOf<String, CategoryEntity>()
+        val categories = ArrayList<CategoryEntity>(64)
         val channels = ArrayList<ChannelEntity>(512)
+        var detectedEpg = ""
+        parseStreaming(
+            sourceId = sourceId,
+            inputStream = inputStream,
+            batchSize = 1000,
+            onEpgDetected = { detectedEpg = it },
+            onNewCategory = { categories.add(it) },
+            onChannelBatch = { batch -> channels.addAll(batch) }
+        )
+        return ParsedM3uPlaylist(
+            detectedEpgUrl = detectedEpg,
+            categories = categories,
+            channels = channels
+        )
+    }
+
+    inline fun parseStreaming(
+        sourceId: Long,
+        inputStream: InputStream,
+        favIds: Set<String> = emptySet(),
+        batchSize: Int = 500,
+        onEpgDetected: (String) -> Unit = {},
+        onNewCategory: (CategoryEntity) -> Unit = {},
+        onChannelBatch: (List<ChannelEntity>) -> Unit
+    ): Int {
+        val reader = BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8), 32 * 1024)
+        var detectedEpgUrl = ""
+        val seenCategories = HashSet<String>(128)
+        val catIdByGroupAndType = HashMap<String, String>(128)
+        var categoryCount = 0
+        val batch = ArrayList<ChannelEntity>(batchSize)
 
         var pendingName = ""
         var pendingTvgId = ""
@@ -36,10 +66,11 @@ object M3uParser {
         var hasPendingExtInf = false
         var indexCounter = 0
 
-        reader.useLines { lines ->
-            lines.forEach { rawLine ->
+        reader.use { br ->
+            while (true) {
+                val rawLine = br.readLine() ?: break
                 val line = rawLine.trim()
-                if (line.isEmpty()) return@forEach
+                if (line.isEmpty()) continue
 
                 when {
                     line.startsWith("#EXTM3U", ignoreCase = true) -> {
@@ -47,6 +78,9 @@ object M3uParser {
                         val tvgUrl = attrs["url-tvg"] ?: attrs["x-tvg-url"] ?: ""
                         if (tvgUrl.isNotBlank() && detectedEpgUrl.isBlank()) {
                             detectedEpgUrl = tvgUrl.split(",").firstOrNull()?.trim().orEmpty()
+                            if (detectedEpgUrl.isNotBlank()) {
+                                onEpgDetected(detectedEpgUrl)
+                            }
                         }
                     }
 
@@ -84,25 +118,31 @@ object M3uParser {
                         ) {
                             indexCounter++
                             val contentType = classifyContentType(pendingGroup, line)
-                            val catId = "${contentType}_${pendingGroup.lowercase().replace(Regex("[^a-z0-9]"), "_")}"
+                            val cacheKey = "$contentType\u0000$pendingGroup"
+                            val catId = catIdByGroupAndType.getOrPut(cacheKey) {
+                                "${contentType}_${pendingGroup.lowercase().replace(nonAlnumRegex, "_")}"
+                            }
                             val compositeCatKey = "${sourceId}_${contentType}_$catId"
 
-                            if (!categoryMap.containsKey(compositeCatKey)) {
-                                categoryMap[compositeCatKey] = CategoryEntity(
-                                    id = compositeCatKey,
-                                    sourceId = sourceId,
-                                    categoryId = catId,
-                                    name = pendingGroup,
-                                    contentType = contentType,
-                                    isAdultHint = isAdultCategory(pendingGroup),
-                                    sortOrder = categoryMap.size
+                            if (seenCategories.add(compositeCatKey)) {
+                                onNewCategory(
+                                    CategoryEntity(
+                                        id = compositeCatKey,
+                                        sourceId = sourceId,
+                                        categoryId = catId,
+                                        name = pendingGroup,
+                                        contentType = contentType,
+                                        isAdultHint = isAdultCategory(pendingGroup),
+                                        sortOrder = categoryCount++
+                                    )
                                 )
                             }
 
                             val streamId = "m3u_$indexCounter"
-                            channels.add(
+                            val channelId = "${sourceId}_${contentType}_$streamId"
+                            batch.add(
                                 ChannelEntity(
-                                    id = "${sourceId}_${contentType}_$streamId",
+                                    id = channelId,
                                     sourceId = sourceId,
                                     streamId = streamId,
                                     name = pendingName,
@@ -112,9 +152,14 @@ object M3uParser {
                                     categoryName = pendingGroup,
                                     contentType = contentType,
                                     epgChannelId = pendingTvgId.ifBlank { pendingName },
-                                    streamNumber = indexCounter
+                                    streamNumber = indexCounter,
+                                    isFavorite = favIds.contains(channelId)
                                 )
                             )
+                            if (batch.size >= batchSize) {
+                                onChannelBatch(batch.toList())
+                                batch.clear()
+                            }
                         }
                         hasPendingExtInf = false
                         pendingName = ""
@@ -126,14 +171,15 @@ object M3uParser {
             }
         }
 
-        return ParsedM3uPlaylist(
-            detectedEpgUrl = detectedEpgUrl,
-            categories = categoryMap.values.toList(),
-            channels = channels
-        )
+        if (batch.isNotEmpty()) {
+            onChannelBatch(batch.toList())
+            batch.clear()
+        }
+        return indexCounter
     }
 
-    private fun parseAttributes(line: String): Map<String, String> {
+    @PublishedApi
+    internal fun parseAttributes(line: String): Map<String, String> {
         val map = HashMap<String, String>()
         attrRegex.findAll(line).forEach { match ->
             map[match.groupValues[1].lowercase()] = match.groupValues[2].trim()
@@ -141,7 +187,8 @@ object M3uParser {
         return map
     }
 
-    private fun classifyContentType(groupTitle: String, url: String): String {
+    @PublishedApi
+    internal fun classifyContentType(groupTitle: String, url: String): String {
         val lowerGroup = groupTitle.lowercase()
         val lowerUrl = url.lowercase()
         return when {

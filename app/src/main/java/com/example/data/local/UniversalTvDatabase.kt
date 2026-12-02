@@ -30,6 +30,7 @@ abstract class UniversalTvDatabase : RoomDatabase() {
                     UniversalTvDatabase::class.java,
                     "universal_tv_iptv.db"
                 )
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

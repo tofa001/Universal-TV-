@@ -415,6 +415,7 @@ fun ParentalPinDialog(
 @Composable
 fun AddSourceDialog(
     isSyncing: Boolean,
+    syncMessage: String? = null,
     syncError: String?,
     onDismiss: () -> Unit,
     onAddXtream: (name: String, serverUrl: String, username: String, password: String) -> Unit,
@@ -723,7 +724,11 @@ fun AddSourceDialog(
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Syncing Channels & Categories...")
+                        Text(
+                            text = syncMessage?.takeIf { it.isNotBlank() } ?: "Syncing Channels & Categories...",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     } else {
                         Text("Connect & Load Channels", fontWeight = FontWeight.Bold)
                     }
