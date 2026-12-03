@@ -421,8 +421,7 @@ fun AddSourceDialog(
     onAddXtream: (name: String, serverUrl: String, username: String, password: String) -> Unit,
     onAddM3uUrl: (name: String, url: String, epgUrl: String) -> Unit,
     onAddM3uFile: (name: String, uri: Uri, epgUrl: String) -> Unit,
-    onAddM3uText: (name: String, text: String, epgUrl: String) -> Unit,
-    onOpenCloudSync: () -> Unit = {}
+    onAddM3uText: (name: String, text: String, epgUrl: String) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Xtream, 1 = M3U
 
@@ -733,24 +732,6 @@ fun AddSourceDialog(
                         Text("Connect & Load Channels", fontWeight = FontWeight.Bold)
                     }
                 }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = {
-                        if (!isSyncing) {
-                            onDismiss()
-                            onOpenCloudSync()
-                        }
-                    },
-                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("open_cloud_sync_from_dialog_button")
-                ) {
-                    Text("Send via Remote Web Portal (Cloud Sync)", color = ElectricCyan)
-                }
             }
         }
     }
@@ -763,8 +744,7 @@ fun AccountInfoDialog(
     movieCount: Int,
     seriesCount: Int,
     onDismiss: () -> Unit,
-    onSwitchSource: () -> Unit,
-    onOpenCloudSync: () -> Unit = {}
+    onSwitchSource: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -824,20 +804,6 @@ fun AccountInfoDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Manage Playlists & Accounts")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        onDismiss()
-                        onOpenCloudSync()
-                    },
-                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("account_cloud_sync_button")
-                ) {
-                    Text("Remote Web Sync (Google Cloud)", color = ElectricCyan)
                 }
             }
         }

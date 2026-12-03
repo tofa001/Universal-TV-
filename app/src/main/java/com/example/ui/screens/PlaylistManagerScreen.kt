@@ -60,7 +60,6 @@ fun PlaylistManagerScreen(
     sources: List<PlaylistSourceEntity>,
     onBack: () -> Unit,
     onAddSource: () -> Unit,
-    onOpenCloudSync: () -> Unit = {},
     onSwitchSource: (Long) -> Unit,
     onDeleteSource: (Long) -> Unit
 ) {
@@ -92,15 +91,6 @@ fun PlaylistManagerScreen(
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                androidx.compose.material3.OutlinedButton(
-                    onClick = onOpenCloudSync,
-                    border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.6f)),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("playlists_cloud_sync_button")
-                ) {
-                    Text("Web Sync", color = ElectricCyan)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = onAddSource,
                     colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
@@ -126,19 +116,11 @@ fun PlaylistManagerScreen(
                             color = TextSecondary
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = onAddSource,
-                                colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
-                            ) {
-                                Text("Connect Xtream / M3U")
-                            }
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = onOpenCloudSync,
-                                border = BorderStroke(1.dp, ElectricCyan)
-                            ) {
-                                Text("Remote Web Sync", color = ElectricCyan)
-                            }
+                        Button(
+                            onClick = onAddSource,
+                            colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
+                        ) {
+                            Text("Connect Xtream / M3U")
                         }
                     }
                 }

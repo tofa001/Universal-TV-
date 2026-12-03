@@ -23,8 +23,6 @@
 3. من قسم **Artifacts** بالأسفل حمّل ملف **`UNIVERSAL-TV-APK`** (يحتوي على `UNIVERSAL-TV-android-tv.apk`).
 *(اختيارياً: عند إنشاء Tag مثل `v1.0.0`، سيتم نشر ملف APK مباشرة في صفحة **Releases** لسهولة تنزيله عبر متصفح التلفزيون أو تطبيق Downloader).*
 
-> **ملاحظة لتسجيل الدخول السحابي (Google Sign-In):** عند التصدير إلى GitHub، لا يتم رفع ملف `app/google-services.json` تلقائياً لحماية البيانات. لتفعيل **Remote Web Sync** مباشرة، يُفضّل تحميل ملف الـ APK من قائمة الإعدادات في **AI Studio** (جاهز ومربوط تلقائياً)، أو إضافة محتوى `app/google-services.json` كـ Secret في مستودع GitHub باسم `GOOGLE_SERVICES_JSON` مع تسجيل بصمة SHA-1.
-
 ### 3. التثبيت على جهاز Android TV
 - **عبر USB أو تطبيق Send Files to TV / Downloader**: انقل ملف `UNIVERSAL-TV-android-tv.apk` إلى التلفزيون وقم بتثبيته (مع تفعيل "التثبيت من مصادر غير معروفة").
 - **أو عبر ADB**:
@@ -32,21 +30,4 @@
   adb connect <TV_IP_ADDRESS>:5555
   adb install -r UNIVERSAL-TV-android-tv.apk
   ```
-
----
-
-## بوابة الويب للإرسال عن بُعد (Remote Web Portal)
-
-يحتوي المشروع على صفحة ويب جاهزة داخل مجلد `docs/index.html` لإرسال روابط **M3U** وأكواد **Xtream** عن بُعد إلى التلفزيون:
-
-1. **تفعيل صفحة الويب عبر GitHub Pages**:
-   - في مستودعك على GitHub، افتح **Settings → Pages**.
-   - تحت **Build and deployment → Branch**، اختر **`main`** والمجلد **`/docs`** ثم اضغط **Save**.
-   - بعد دقيقة سيظهر لك رابط الصفحة (مثل `https://<username>.github.io/<repo-name>/`).
-2. **السماح للرابط في Firebase Console (خطوة واحدة مهمة لتسجيل الدخول)**:
-   - افتح [Firebase Console](https://console.firebase.google.com/) واختر المشروع.
-   - انتقل إلى **Authentication → Settings → Authorized domains → Add domain** وأضف دومين GitHub Pages (`<username>.github.io`).
-3. **الربط والاستخدام**:
-   - في تطبيق **UNIVERSAL TV** على التلفزيون، افتح **Remote Web Sync** وسجّل الدخول بحساب Google.
-   - افتح صفحة الويب من هاتفك أو حاسوبك، وسجّل الدخول **بنفس حساب Google**، وأرسل رابط M3U أو أكواد Xtream لتصل للتلفزيون فوراً!
 
