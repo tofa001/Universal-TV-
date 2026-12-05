@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,9 +32,9 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Warning
@@ -69,7 +70,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -78,12 +81,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.ProgramReminderEntity
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.DeepNavyBg
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.LocalAppPalette
+import com.example.ui.theme.LocalAppTheme
 import com.example.ui.theme.LockRose
 import com.example.ui.theme.MidnightBg
 import com.example.ui.theme.NavyBorder
@@ -93,15 +100,17 @@ import com.example.ui.theme.SeriesAmber
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.paletteFor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 fun Modifier.tvFocusHighlight(
     shape: Shape = RoundedCornerShape(18.dp),
-    focusColor: Color = ElectricCyan,
+    focusColor: Color? = null,
     scaleOnFocus: Float = 1.03f
 ): Modifier = composed {
+    val resolvedFocusColor = focusColor ?: ElectricCyan
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isFocused) scaleOnFocus else 1f,
@@ -112,7 +121,7 @@ fun Modifier.tvFocusHighlight(
         .onFocusChanged { isFocused = it.isFocused }
         .then(
             if (isFocused) {
-                Modifier.border(2.5.dp, focusColor, shape)
+                Modifier.border(2.5.dp, resolvedFocusColor, shape)
             } else {
                 Modifier
             }
@@ -124,44 +133,62 @@ fun BroadcastBackground(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val palette = LocalAppPalette.current
+    val currentTheme = LocalAppTheme.current
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF0E2356),
-                        DeepNavyBg,
-                        MidnightBg
+                        palette.bgRadialTop,
+                        palette.deepNavyBg,
+                        palette.midnightBg
                     ),
                     radius = 1600f
                 )
             )
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 48.dp.toPx()
-            val dotColor = Color(0x184F7BFF)
+            val step = if (currentTheme == AppTheme.SPACIAL) 56.dp.toPx() else 48.dp.toPx()
+            var col = 0
             var x = step / 2f
             while (x < size.width) {
+                var row = 0
                 var y = step / 2f
                 while (y < size.height) {
+                    val jitterX = if (currentTheme == AppTheme.SPACIAL) (((col * 37 + row * 17) % 19) - 9).toFloat() else 0f
+                    val jitterY = if (currentTheme == AppTheme.SPACIAL) (((row * 29 + col * 13) % 19) - 9).toFloat() else 0f
+                    val radiusPx = when {
+                        currentTheme == AppTheme.SPACIAL && (col + row * 3) % 7 == 0 -> 2.1.dp.toPx()
+                        currentTheme == AppTheme.GOLDY && (col + row) % 5 == 0 -> 1.8.dp.toPx()
+                        currentTheme == AppTheme.ALGERIE && (col + row) % 6 == 0 -> 1.9.dp.toPx()
+                        else -> 1.2.dp.toPx()
+                    }
+                    val dotTint = when {
+                        currentTheme == AppTheme.ALGERIE && (col + row) % 9 == 0 -> palette.moviesCrimson.copy(alpha = 0.24f)
+                        else -> palette.bgDotColor
+                    }
                     drawCircle(
-                        color = dotColor,
-                        radius = 1.4.dp.toPx(),
-                        center = Offset(x, y)
+                        color = dotTint,
+                        radius = radiusPx,
+                        center = Offset(x + jitterX, y + jitterY)
                     )
+                    row++
                     y += step
                 }
+                col++
                 x += step
             }
-            // Subtle top-right broadcast glow
+            // Top-right atmospheric glow
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x2400D4FF), Color.Transparent),
+                    colors = listOf(palette.bgGlowAccent, Color.Transparent),
                     center = Offset(size.width * 0.85f, size.height * 0.15f),
-                    radius = size.maxDimension * 0.45f
+                    radius = size.maxDimension * 0.48f
                 ),
-                radius = size.maxDimension * 0.45f,
+                radius = size.maxDimension * 0.48f,
                 center = Offset(size.width * 0.85f, size.height * 0.15f)
             )
         }
@@ -180,29 +207,19 @@ fun UniversalTvLogo(
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 36.dp else 44.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF142F75), Color(0xFF0A1738))
-                    )
-                )
-                .border(1.5.dp, ElectricCyan.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+                .size(if (compact) 40.dp else 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFFFAFAFA))
+                .border(1.5.dp, ElectricCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.LiveTv,
-                contentDescription = "UNIVERSAL TV Logo",
-                tint = ElectricCyan,
-                modifier = Modifier.size(if (compact) 20.dp else 24.dp)
-            )
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.universal_player_icon_fg),
+                contentDescription = "UNIVERSAL PLAYER Logo",
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp)
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(SeriesAmber)
+                    .fillMaxSize()
+                    .padding(2.dp)
             )
         }
         Spacer(modifier = Modifier.width(10.dp))
@@ -219,7 +236,7 @@ fun UniversalTvLogo(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "TV",
+                    text = "PLAYER",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = if (compact) 16.sp else 19.sp
@@ -946,4 +963,161 @@ fun formatExpirationDate(expSec: Long?): String {
     if (expSec == null || expSec <= 0L) return "Unlimited"
     val sdf = SimpleDateFormat("MMMM dd, yyyy", Locale.US)
     return sdf.format(Date(expSec * 1000L))
+}
+
+@Composable
+fun ThemeOptionCardsRow(
+    currentTheme: AppTheme,
+    onSelectTheme: (AppTheme) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        AppTheme.entries.forEach { theme ->
+            val selected = theme == currentTheme
+            val previewPalette = paletteFor(theme)
+            val swatches = when (theme) {
+                AppTheme.ALGERIE -> listOf(
+                    Color(0xFF007A3D),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFD21034)
+                )
+                AppTheme.GOLDY -> listOf(
+                    Color(0xFFFFD54F),
+                    Color(0xFF9E6805),
+                    Color(0xFF1A1408)
+                )
+                AppTheme.SPACIAL -> listOf(
+                    Color(0xFF00D4FF),
+                    Color(0xFF1976FF),
+                    Color(0xFF08122E)
+                )
+            }
+
+            Surface(
+                onClick = { onSelectTheme(theme) },
+                shape = RoundedCornerShape(16.dp),
+                color = previewPalette.navySurface,
+                border = BorderStroke(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) previewPalette.electricCyan else previewPalette.navyBorder
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .tvFocusHighlight(RoundedCornerShape(16.dp), previewPalette.electricCyan)
+                    .testTag("theme_option_${theme.id}")
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        swatches.forEach { swatchColor ->
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                                    .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = theme.displayName,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = previewPalette.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = theme.subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = previewPalette.textSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (selected) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = "Selected",
+                            tint = previewPalette.electricCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ThemeSelectorDialog(
+    currentTheme: AppTheme,
+    onSelectTheme: (AppTheme) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 560.dp)
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Palette,
+                            contentDescription = null,
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Choose App Theme",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "اختر المظهر المناسب للتطبيق",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                ThemeOptionCardsRow(
+                    currentTheme = currentTheme,
+                    onSelectTheme = { chosen ->
+                        onSelectTheme(chosen)
+                        onDismiss()
+                    }
+                )
+            }
+        }
+    }
 }

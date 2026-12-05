@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -55,6 +56,8 @@ import com.example.data.local.CategoryEntity
 import com.example.data.local.UserSettings
 import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.ParentalPinDialog
+import com.example.ui.components.ThemeOptionCardsRow
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
@@ -82,6 +85,7 @@ fun ParentalSettingsScreen(
     onSetAutoLockAdult: (Boolean) -> Unit,
     onSetLiveFormat: (String) -> Unit,
     onSetEpgShift: (Int) -> Unit,
+    onSetAppTheme: (AppTheme) -> Unit,
     onClearSessionUnlocks: () -> Unit
 ) {
     // If Parental PIN is set and enabled, require PIN entry before editing Parental Control locks
@@ -125,6 +129,39 @@ fun ParentalSettingsScreen(
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // --- APP THEME SELECTOR ---
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = NavySurface,
+                        border = BorderStroke(1.dp, NavyBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Palette, contentDescription = null, tint = ElectricCyan)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "App Theme • المظهر",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = ElectricCyan
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Choose between Algérie, Goldy, or Spacial",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            ThemeOptionCardsRow(
+                                currentTheme = AppTheme.fromId(settings.appTheme),
+                                onSelectTheme = onSetAppTheme
+                            )
+                        }
+                    }
+                }
+
                 // --- STREAMING & EPG SETTINGS ---
                 item {
                     Surface(

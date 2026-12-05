@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -88,7 +89,9 @@ import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveBlueEnd
 import com.example.ui.theme.LiveBlueStart
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.LocalAppPalette
 import com.example.ui.theme.LockRose
+import com.example.ui.theme.MidnightBg
 import com.example.ui.theme.MoviesCrimson
 import com.example.ui.theme.MoviesCrimsonDark
 import com.example.ui.theme.NavyBorder
@@ -124,6 +127,7 @@ fun HomeDashboardScreen(
     onOpenAccountInfo: () -> Unit,
     onOpenWatchlistHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenThemePicker: () -> Unit,
     onOpenPlaylistManager: () -> Unit,
     onOpenAddSource: () -> Unit,
     onFeaturedClick: (ChannelEntity) -> Unit
@@ -157,6 +161,7 @@ fun HomeDashboardScreen(
                     onOpenAccountInfo = onOpenAccountInfo,
                     onOpenWatchlistHistory = onOpenWatchlistHistory,
                     onOpenSettings = onOpenSettings,
+                    onOpenThemePicker = onOpenThemePicker,
                     onOpenPlaylistManager = onOpenPlaylistManager
                 )
 
@@ -413,6 +418,7 @@ private fun DashboardTopBar(
     onOpenAccountInfo: () -> Unit,
     onOpenWatchlistHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenThemePicker: () -> Unit,
     onOpenPlaylistManager: () -> Unit
 ) {
     Row(
@@ -497,6 +503,12 @@ private fun DashboardTopBar(
                 onClick = onOpenWatchlistHistory
             )
             HeaderIconButton(
+                icon = Icons.Filled.Palette,
+                contentDescription = "Choose App Theme",
+                tag = "theme_picker_button",
+                onClick = onOpenThemePicker
+            )
+            HeaderIconButton(
                 icon = Icons.Filled.Settings,
                 contentDescription = "Settings & Parental Control",
                 tag = "settings_nav_button",
@@ -551,13 +563,14 @@ private fun LiveTvHeroCard(
             .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
             .testTag("live_tv_card")
     ) {
+        val palette = LocalAppPalette.current
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF153E99),
+                            palette.liveBlueTop,
                             LiveBlueStart,
                             LiveBlueEnd
                         )
@@ -577,9 +590,9 @@ private fun LiveTvHeroCard(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color(0x22040B1E),
-                                Color(0x6607163B),
-                                Color(0xDD040B1E)
+                                MidnightBg.copy(alpha = 0.16f),
+                                LiveBlueEnd.copy(alpha = 0.42f),
+                                MidnightBg.copy(alpha = 0.88f)
                             )
                         )
                     )
@@ -854,8 +867,25 @@ private fun FeaturedSpotlightCard(
                         .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFFFAFAFA),
+                        border = BorderStroke(1.5.dp, ElectricCyan.copy(alpha = 0.8f)),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.universal_player_icon_fg),
+                            contentDescription = "UNIVERSAL PLAYER Icon",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = if (activeSource == null) "UNIVERSAL TV" else "Playlist Connected",
+                        text = if (activeSource == null) "UNIVERSAL PLAYER" else "Playlist Connected",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = TextPrimary,
                         maxLines = 1,

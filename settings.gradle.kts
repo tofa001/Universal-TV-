@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "UNIVERSAL TV"
+rootProject.name = "UNIVERSAL PLAYER"
 
 include(":app")

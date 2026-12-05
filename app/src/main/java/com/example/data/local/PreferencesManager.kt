@@ -24,7 +24,8 @@ data class UserSettings(
     val autoLockAdultCategories: Boolean = true,
     val preferredLiveFormat: String = "m3u8", // "m3u8" or "ts"
     val epgTimeShiftHours: Int = 0,
-    val playerAspectMode: Int = 0 // 0=Fit, 1=Fill, 2=Zoom
+    val playerAspectMode: Int = 0, // 0=Fit, 1=Fill, 2=Zoom
+    val appTheme: String = "spacial" // "algerie", "goldy", "spacial"
 )
 
 class PreferencesManager(private val context: Context) {
@@ -38,6 +39,7 @@ class PreferencesManager(private val context: Context) {
         val LIVE_FORMAT = stringPreferencesKey("preferred_live_format")
         val EPG_OFFSET_HOURS = intPreferencesKey("epg_offset_hours")
         val PLAYER_ASPECT_MODE = intPreferencesKey("player_aspect_mode")
+        val APP_THEME = stringPreferencesKey("app_theme")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -51,7 +53,8 @@ class PreferencesManager(private val context: Context) {
             autoLockAdultCategories = prefs[Keys.AUTO_LOCK_ADULT] ?: true,
             preferredLiveFormat = prefs[Keys.LIVE_FORMAT] ?: "m3u8",
             epgTimeShiftHours = prefs[Keys.EPG_OFFSET_HOURS] ?: 0,
-            playerAspectMode = prefs[Keys.PLAYER_ASPECT_MODE] ?: 0
+            playerAspectMode = prefs[Keys.PLAYER_ASPECT_MODE] ?: 0,
+            appTheme = prefs[Keys.APP_THEME] ?: "spacial"
         )
     }
 
@@ -120,6 +123,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun setPlayerAspectMode(mode: Int) {
         context.dataStore.edit { prefs ->
             prefs[Keys.PLAYER_ASPECT_MODE] = mode
+        }
+    }
+
+    suspend fun setAppTheme(themeId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.APP_THEME] = themeId
         }
     }
 

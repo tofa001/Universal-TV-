@@ -88,7 +88,7 @@ fun IntroSplashOverlay(
 
     val exoPlayer = remember(context) {
         ExoPlayer.Builder(context).build().apply {
-            val rawUri = RawResourceDataSource.buildRawResourceUri(R.raw.intro_universal_tv)
+            val rawUri = RawResourceDataSource.buildRawResourceUri(R.raw.intro_universal_player)
             setMediaItem(MediaItem.fromUri(rawUri))
             repeatMode = Player.REPEAT_MODE_OFF
             prepare()
@@ -229,13 +229,14 @@ fun IntroSplashOverlay(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Subtle cyan broadcast light-sweep bloom during dissolve into Home Dashboard
+        // Subtle broadcast light-sweep bloom during dissolve into Home Dashboard
         if (bloomAlpha > 0.01f) {
+            val bloomAccent = ElectricCyan
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            ElectricCyan.copy(alpha = bloomAlpha),
+                            bloomAccent.copy(alpha = bloomAlpha),
                             Color(0xFF1D4ED8).copy(alpha = bloomAlpha * 0.55f),
                             Color.Transparent
                         ),

@@ -17,6 +17,7 @@ import com.example.data.remote.XtreamEpisodeDto
 import com.example.data.remote.XtreamVodDetailInfo
 import com.example.data.repository.IptvRepository
 import com.example.data.repository.SeriesDetailResult
+import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -292,6 +293,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setPlayerAspectMode(mode: Int) {
         viewModelScope.launch { preferences.setPlayerAspectMode(mode) }
+    }
+
+    fun setAppTheme(theme: AppTheme) {
+        viewModelScope.launch {
+            preferences.setAppTheme(theme.id)
+            _uiMessages.tryEmit("Theme applied: ${theme.displayName}")
+        }
     }
 
     fun updateSearchQuery(query: String) {

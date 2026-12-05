@@ -36,6 +36,7 @@ import com.example.ui.components.AccountInfoDialog
 import com.example.ui.components.AddSourceDialog
 import com.example.ui.components.MediaDetailDialog
 import com.example.ui.components.NotificationsDialog
+import com.example.ui.components.ThemeSelectorDialog
 import com.example.ui.screens.ChannelBrowserScreen
 import com.example.ui.screens.EpgGuideScreen
 import com.example.ui.screens.HomeDashboardScreen
@@ -45,6 +46,7 @@ import com.example.ui.screens.ParentalSettingsScreen
 import com.example.ui.screens.PlaylistManagerScreen
 import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.screens.WatchlistHistoryScreen
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.UniversalTvTheme
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.SyncState
@@ -68,9 +70,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            UniversalTvTheme {
-                UniversalTvApp()
-            }
+            UniversalTvApp()
         }
     }
 }
@@ -106,12 +106,16 @@ fun UniversalTvApp(
     var showAddSourceDialog by remember { mutableStateOf(false) }
     var showAccountDialog by remember { mutableStateOf(false) }
     var showNotificationsDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    val selectedTheme = AppTheme.fromId(settings.appTheme)
 
     LaunchedEffect(Unit) {
         viewModel.uiMessages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
         }
     }
+
+    UniversalTvTheme(appTheme = selectedTheme) {
 
     var showIntro by rememberSaveable { mutableStateOf(true) }
     var isExitingIntro by remember { mutableStateOf(false) }
@@ -182,6 +186,7 @@ fun UniversalTvApp(
                     onOpenAccountInfo = { showAccountDialog = true },
                     onOpenWatchlistHistory = { navController.navigate(Routes.HISTORY) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenThemePicker = { showThemeDialog = true },
                     onOpenPlaylistManager = { navController.navigate(Routes.PLAYLISTS) },
                     onOpenAddSource = {
                         viewModel.clearSyncBanner()
@@ -299,6 +304,7 @@ fun UniversalTvApp(
                     onSetAutoLockAdult = { viewModel.setAutoLockAdultCategories(it) },
                     onSetLiveFormat = { viewModel.setPreferredLiveFormat(it) },
                     onSetEpgShift = { viewModel.setEpgTimeShiftHours(it) },
+                    onSetAppTheme = { viewModel.setAppTheme(it) },
                     onClearSessionUnlocks = { viewModel.clearSessionUnlocks() }
                 )
             }
@@ -447,6 +453,14 @@ fun UniversalTvApp(
         )
     }
 
+    if (showThemeDialog) {
+        ThemeSelectorDialog(
+            currentTheme = selectedTheme,
+            onSelectTheme = { viewModel.setAppTheme(it) },
+            onDismiss = { showThemeDialog = false }
+        )
+    }
+
     mediaDetailState?.let { detail ->
         MediaDetailDialog(
             state = detail,
@@ -463,6 +477,7 @@ fun UniversalTvApp(
                 navController.navigate(Routes.PLAYER)
             }
         )
+    }
     }
 }
 

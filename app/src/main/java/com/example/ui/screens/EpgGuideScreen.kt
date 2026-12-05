@@ -71,6 +71,7 @@ import com.example.ui.components.BroadcastBackground
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.MidnightBg
 import com.example.ui.theme.NavyBorder
 import com.example.ui.theme.NavySurface
 import com.example.ui.theme.NavySurfaceElevated
@@ -207,7 +208,7 @@ fun EpgGuideScreen(
                         label = { Text("All Channels") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ElectricCyan,
-                            selectedLabelColor = Color(0xFF060D21),
+                            selectedLabelColor = MidnightBg,
                             containerColor = NavySurface,
                             labelColor = TextSecondary
                         )
@@ -220,7 +221,7 @@ fun EpgGuideScreen(
                         label = { Text(cat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ElectricCyan,
-                            selectedLabelColor = Color(0xFF060D21),
+                            selectedLabelColor = MidnightBg,
                             containerColor = NavySurface,
                             labelColor = TextSecondary
                         )

@@ -184,7 +184,7 @@ fun MediaDetailDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         val plotText = state.vodInfo?.plot?.ifBlank { null }
                             ?: state.seriesInfo?.info?.plot?.ifBlank { null }
-                            ?: item.plot.ifBlank { "Ready to stream in high definition on UNIVERSAL TV." }
+                            ?: item.plot.ifBlank { "Ready to stream in high definition on UNIVERSAL PLAYER." }
                         Text(
                             text = plotText,
                             style = MaterialTheme.typography.bodyMedium,
