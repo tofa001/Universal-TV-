@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,13 +33,18 @@ import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -84,6 +92,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.ProgramReminderEntity
+import com.example.recording.RecordedClip
+import com.example.recording.ScreenRecordingState
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.DeepNavyBg
@@ -1128,3 +1138,279 @@ fun ThemeSelectorDialog(
         }
     }
 }
+
+fun formatRecordingDuration(elapsedSec: Long): String {
+    val safe = elapsedSec.coerceAtLeast(0L)
+    val h = safe / 3600L
+    val m = (safe % 3600L) / 60L
+    val s = safe % 60L
+    return if (h > 0L) {
+        String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+    } else {
+        String.format(Locale.US, "%02d:%02d", m, s)
+    }
+}
+
+fun formatBytesReadable(bytes: Long): String {
+    if (bytes < 1024L) return "$bytes B"
+    val kb = bytes / 1024.0
+    if (kb < 1024.0) return String.format(Locale.US, "%.0f KB", kb)
+    val mb = kb / 1024.0
+    return String.format(Locale.US, "%.1f MB", mb)
+}
+
+@Composable
+fun FloatingRecordingPill(
+    elapsedSec: Long,
+    onStop: () -> Unit,
+    onOpenDialog: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onOpenDialog,
+        shape = RoundedCornerShape(999.dp),
+        color = NavySurfaceElevated.copy(alpha = 0.94f),
+        border = BorderStroke(1.5.dp, LockRose),
+        shadowElevation = 8.dp,
+        modifier = modifier.testTag("floating_recording_pill")
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(LockRose)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "REC ${formatRecordingDuration(elapsedSec)}",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary,
+                maxLines = 1,
+                softWrap = false
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Button(
+                onClick = onStop,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = LockRose,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(999.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .height(34.dp)
+                    .testTag("floating_stop_record_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Stop,
+                    contentDescription = "Stop Recording",
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Stop",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ScreenRecordingDialog(
+    state: ScreenRecordingState,
+    onStartRecording: () -> Unit,
+    onStopRecording: () -> Unit,
+    onPlayClip: (RecordedClip) -> Unit,
+    onDeleteClip: (RecordedClip) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val dateFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.US) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, NavyBorder),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 540.dp)
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Videocam,
+                            contentDescription = null,
+                            tint = if (state.isRecording) LockRose else ElectricCyan,
+                            modifier = Modifier.size(26.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Screen Recording",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = if (state.isRecording) {
+                                    "Recording in progress • ${formatRecordingDuration(state.elapsedSec)}"
+                                } else {
+                                    "Record channels or shows directly from screen"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (state.isRecording) LockRose else TextSecondary
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = {
+                        if (state.isRecording) onStopRecording() else onStartRecording()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (state.isRecording) LockRose else BroadcastBlue,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .tvFocusHighlight(RoundedCornerShape(14.dp), ElectricCyan, scaleOnFocus = 1.02f)
+                        .testTag("record_toggle_button")
+                ) {
+                    Icon(
+                        imageVector = if (state.isRecording) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (state.isRecording) {
+                            "Stop Recording (${formatRecordingDuration(state.elapsedSec)})"
+                        } else {
+                            "Start Screen Recording"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                if (!state.errorMessage.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = LockRose.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, LockRose),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = NavyBorder)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Saved Recordings (${state.clips.size})",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ElectricCyan
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (state.clips.isEmpty()) {
+                    Text(
+                        text = "No recordings yet. Captured videos are saved in Movies/UniversalPlayer.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(state.clips, key = { it.id }) { clip ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = NavySurfaceElevated,
+                                border = BorderStroke(1.dp, NavyBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = clip.title,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${formatBytesReadable(clip.sizeBytes)} • ${dateFmt.format(Date(clip.createdAtMs))}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TextSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onPlayClip(clip) },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("play_clip_${clip.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PlayArrow,
+                                            contentDescription = "Play Recording",
+                                            tint = LiveEmerald
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteClip(clip) },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .testTag("delete_clip_${clip.id}")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Delete,
+                                            contentDescription = "Delete Recording",
+                                            tint = LockRose
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+

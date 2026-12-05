@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -106,6 +107,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -155,6 +157,8 @@ fun VideoPlayerScreen(
     allOverlayChannels: List<ChannelEntity> = emptyList(),
     aspectMode: Int,
     onAspectModeChange: (Int) -> Unit,
+    isRecording: Boolean = false,
+    onOpenScreenRecord: (() -> Unit)? = null,
     onBack: () -> Unit,
     onToggleFavorite: (ChannelEntity) -> Unit,
     onSwitchChannel: (ChannelEntity, List<ChannelEntity>) -> Unit,
@@ -223,7 +227,9 @@ fun VideoPlayerScreen(
 
         ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context).setDataSourceFactory(httpFactory)
+                DefaultMediaSourceFactory(context).setDataSourceFactory(
+                    DefaultDataSource.Factory(context, httpFactory)
+                )
             )
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
@@ -849,6 +855,19 @@ fun VideoPlayerScreen(
                             contentDescription = "Favorite",
                             tint = if (liveChannelRecord.isFavorite) LockRose else TextPrimary
                         )
+                    }
+
+                    if (onOpenScreenRecord != null) {
+                        IconButton(
+                            onClick = onOpenScreenRecord,
+                            modifier = Modifier.testTag("player_screen_record_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Videocam,
+                                contentDescription = "Screen Recording",
+                                tint = if (isRecording) LockRose else TextPrimary
+                            )
+                        }
                     }
 
                     if (sourceChannels.isNotEmpty()) {

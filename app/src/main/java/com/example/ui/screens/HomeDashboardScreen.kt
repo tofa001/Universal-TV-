@@ -29,8 +29,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.Notifications
@@ -47,6 +50,8 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -58,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -117,11 +123,14 @@ fun HomeDashboardScreen(
     seriesCount: Int,
     featuredItems: List<ChannelEntity>,
     syncState: SyncState,
+    isRecording: Boolean,
     onOpenLiveTv: () -> Unit,
     onOpenMovies: () -> Unit,
     onOpenSeries: () -> Unit,
     onRefreshType: (String) -> Unit,
     onOpenMasterSearch: () -> Unit,
+    onOpenMultiScreen: () -> Unit,
+    onOpenScreenRecord: () -> Unit,
     onOpenEpgGuide: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAccountInfo: () -> Unit,
@@ -153,9 +162,12 @@ fun HomeDashboardScreen(
                 // --- TOP BAR ---
                 DashboardTopBar(
                     isWide = isWide,
+                    isRecording = isRecording,
                     timeStr = timeStr,
                     dateStr = dateStr,
                     onOpenMasterSearch = onOpenMasterSearch,
+                    onOpenMultiScreen = onOpenMultiScreen,
+                    onOpenScreenRecord = onOpenScreenRecord,
                     onOpenEpgGuide = onOpenEpgGuide,
                     onOpenNotifications = onOpenNotifications,
                     onOpenAccountInfo = onOpenAccountInfo,
@@ -410,9 +422,12 @@ fun HomeDashboardScreen(
 @Composable
 private fun DashboardTopBar(
     isWide: Boolean,
+    isRecording: Boolean,
     timeStr: String,
     dateStr: String,
     onOpenMasterSearch: () -> Unit,
+    onOpenMultiScreen: () -> Unit,
+    onOpenScreenRecord: () -> Unit,
     onOpenEpgGuide: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenAccountInfo: () -> Unit,
@@ -421,10 +436,14 @@ private fun DashboardTopBar(
     onOpenThemePicker: () -> Unit,
     onOpenPlaylistManager: () -> Unit
 ) {
+    var overflowExpanded by remember { mutableStateOf(false) }
+
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val barWidth = maxWidth
-        val showFullDate = barWidth >= 980.dp
-        val showSearchLabel = barWidth >= 820.dp
+        val showFullDate = barWidth >= 1020.dp
+        val showSearchLabel = barWidth >= 840.dp
+        val showAllInline = barWidth >= 1040.dp
+        val showMediumInline = barWidth >= 700.dp
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -493,35 +512,53 @@ private fun DashboardTopBar(
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            // Right Action Icons
+            // Right Action Icons (responsive overflow keeps logo & clock clear at every width)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(0.dp)
             ) {
                 HeaderIconButton(
                     icon = Icons.Filled.GridView,
-                    contentDescription = "EPG Guide",
-                    tag = "epg_nav_button",
-                    onClick = onOpenEpgGuide
-                )
-                HeaderIconButton(
-                    icon = Icons.Filled.Notifications,
-                    contentDescription = "Notifications",
-                    tag = "notifications_button",
-                    onClick = onOpenNotifications
-                )
-                HeaderIconButton(
-                    icon = Icons.Filled.Person,
-                    contentDescription = "Account Info",
-                    tag = "account_info_button",
-                    onClick = onOpenAccountInfo
+                    contentDescription = "4-Screen Multi-View",
+                    tag = "multi_screen_button",
+                    tint = ElectricCyan,
+                    onClick = onOpenMultiScreen
                 )
                 HeaderIconButton(
                     icon = Icons.Filled.Videocam,
-                    contentDescription = "Watchlist & History",
-                    tag = "history_nav_button",
-                    onClick = onOpenWatchlistHistory
+                    contentDescription = "Screen Recording",
+                    tag = "screen_record_button",
+                    tint = if (isRecording) LockRose else TextPrimary,
+                    onClick = onOpenScreenRecord
                 )
+                if (showMediumInline) {
+                    HeaderIconButton(
+                        icon = Icons.Filled.EventNote,
+                        contentDescription = "EPG Guide",
+                        tag = "epg_nav_button",
+                        onClick = onOpenEpgGuide
+                    )
+                }
+                if (showAllInline) {
+                    HeaderIconButton(
+                        icon = Icons.Filled.Notifications,
+                        contentDescription = "Notifications",
+                        tag = "notifications_button",
+                        onClick = onOpenNotifications
+                    )
+                    HeaderIconButton(
+                        icon = Icons.Filled.Person,
+                        contentDescription = "Account Info",
+                        tag = "account_info_button",
+                        onClick = onOpenAccountInfo
+                    )
+                    HeaderIconButton(
+                        icon = Icons.Filled.History,
+                        contentDescription = "Watchlist & History",
+                        tag = "history_nav_button",
+                        onClick = onOpenWatchlistHistory
+                    )
+                }
                 HeaderIconButton(
                     icon = Icons.Filled.Palette,
                     contentDescription = "Choose App Theme",
@@ -534,12 +571,72 @@ private fun DashboardTopBar(
                     tag = "settings_nav_button",
                     onClick = onOpenSettings
                 )
-                HeaderIconButton(
-                    icon = Icons.Filled.SwitchAccount,
-                    contentDescription = "Switch Playlist",
-                    tag = "playlists_nav_button",
-                    onClick = onOpenPlaylistManager
-                )
+                if (showMediumInline) {
+                    HeaderIconButton(
+                        icon = Icons.Filled.SwitchAccount,
+                        contentDescription = "Switch Playlist",
+                        tag = "playlists_nav_button",
+                        onClick = onOpenPlaylistManager
+                    )
+                }
+                if (!showAllInline) {
+                    Box {
+                        HeaderIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = "More Options",
+                            tag = "top_bar_more_button",
+                            onClick = { overflowExpanded = true }
+                        )
+                        DropdownMenu(
+                            expanded = overflowExpanded,
+                            onDismissRequest = { overflowExpanded = false },
+                            containerColor = NavySurfaceElevated
+                        ) {
+                            if (!showMediumInline) {
+                                DropdownMenuItem(
+                                    text = { Text("EPG Guide", color = TextPrimary) },
+                                    leadingIcon = { Icon(Icons.Filled.EventNote, contentDescription = null, tint = ElectricCyan) },
+                                    onClick = {
+                                        overflowExpanded = false
+                                        onOpenEpgGuide()
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Switch Playlist", color = TextPrimary) },
+                                    leadingIcon = { Icon(Icons.Filled.SwitchAccount, contentDescription = null, tint = ElectricCyan) },
+                                    onClick = {
+                                        overflowExpanded = false
+                                        onOpenPlaylistManager()
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Watchlist & History", color = TextPrimary) },
+                                leadingIcon = { Icon(Icons.Filled.History, contentDescription = null, tint = ElectricCyan) },
+                                onClick = {
+                                    overflowExpanded = false
+                                    onOpenWatchlistHistory()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Notifications", color = TextPrimary) },
+                                leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = SeriesAmber) },
+                                onClick = {
+                                    overflowExpanded = false
+                                    onOpenNotifications()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Account Info", color = TextPrimary) },
+                                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null, tint = TextPrimary) },
+                                onClick = {
+                                    overflowExpanded = false
+                                    onOpenAccountInfo()
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -550,6 +647,7 @@ private fun HeaderIconButton(
     icon: ImageVector,
     contentDescription: String,
     tag: String,
+    tint: Color = TextPrimary,
     onClick: () -> Unit
 ) {
     IconButton(
@@ -561,7 +659,7 @@ private fun HeaderIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = TextPrimary,
+            tint = tint,
             modifier = Modifier.size(22.dp)
         )
     }

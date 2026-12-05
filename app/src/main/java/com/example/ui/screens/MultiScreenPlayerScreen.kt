@@ -1,0 +1,709 @@
+package com.example.ui.screens
+
+import android.app.Activity
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.example.R
+import com.example.data.local.CategoryEntity
+import com.example.data.local.ChannelEntity
+import com.example.ui.components.tvFocusHighlight
+import com.example.ui.theme.BroadcastBlue
+import com.example.ui.theme.ElectricCyan
+import com.example.ui.theme.LiveEmerald
+import com.example.ui.theme.LockRose
+import com.example.ui.theme.MidnightBg
+import com.example.ui.theme.NavyBorder
+import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavySurfaceElevated
+import com.example.ui.theme.TextMuted
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+
+@Composable
+fun MultiScreenPlayerScreen(
+    categories: List<CategoryEntity>,
+    liveChannels: List<ChannelEntity>,
+    isRecording: Boolean,
+    onBack: () -> Unit,
+    onOpenFullscreen: (ChannelEntity, List<ChannelEntity>) -> Unit,
+    onOpenScreenRecord: () -> Unit,
+    onOpenAddSource: () -> Unit
+) {
+    val context = LocalContext.current
+
+    val slots = remember {
+        mutableStateListOf<ChannelEntity?>(null, null, null, null)
+    }
+    // Pre-populate up to 4 live channels on first open if slots are all empty
+    LaunchedEffect(liveChannels) {
+        if (slots.all { it == null } && liveChannels.isNotEmpty()) {
+            val initial = liveChannels.take(4)
+            initial.forEachIndexed { idx, ch -> slots[idx] = ch }
+        }
+    }
+
+    var activeAudioSlot by remember { mutableIntStateOf(0) }
+    var pickerSlotIndex by remember { mutableStateOf<Int?>(null) }
+
+    BackHandler(enabled = true) {
+        if (pickerSlotIndex != null) {
+            pickerSlotIndex = null
+        } else {
+            onBack()
+        }
+    }
+
+    DisposableEffect(context) {
+        val window = (context as? Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MidnightBg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Compact Top Header Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("multi_screen_back_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                }
+                Icon(Icons.Filled.GridView, contentDescription = null, tint = ElectricCyan)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "4-Screen Multi-View",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = NavySurface,
+                    border = BorderStroke(1.dp, NavyBorder)
+                ) {
+                    Text(
+                        text = "Audio: Screen ${activeAudioSlot + 1}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ElectricCyan,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                IconButton(
+                    onClick = onOpenScreenRecord,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("multi_screen_record_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Videocam,
+                        contentDescription = "Screen Recording",
+                        tint = if (isRecording) LockRose else TextPrimary
+                    )
+                }
+            }
+
+            if (liveChannels.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.GridView,
+                            contentDescription = null,
+                            tint = ElectricCyan.copy(alpha = 0.7f),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "No Live Channels Loaded",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Connect an Xtream or M3U playlist first to watch 4 channels at once.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onOpenAddSource,
+                            colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
+                        ) {
+                            Text("Add Playlist Source")
+                        }
+                    }
+                }
+            } else {
+                // 2x2 Quad Grid
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuadScreenPane(
+                            slotIndex = 0,
+                            channel = slots[0],
+                            isAudioActive = activeAudioSlot == 0,
+                            onActivateAudio = { activeAudioSlot = 0 },
+                            onPickChannel = { pickerSlotIndex = 0 },
+                            onClearSlot = { slots[0] = null },
+                            onFullscreen = { ch -> onOpenFullscreen(ch, liveChannels) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        QuadScreenPane(
+                            slotIndex = 1,
+                            channel = slots[1],
+                            isAudioActive = activeAudioSlot == 1,
+                            onActivateAudio = { activeAudioSlot = 1 },
+                            onPickChannel = { pickerSlotIndex = 1 },
+                            onClearSlot = { slots[1] = null },
+                            onFullscreen = { ch -> onOpenFullscreen(ch, liveChannels) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuadScreenPane(
+                            slotIndex = 2,
+                            channel = slots[2],
+                            isAudioActive = activeAudioSlot == 2,
+                            onActivateAudio = { activeAudioSlot = 2 },
+                            onPickChannel = { pickerSlotIndex = 2 },
+                            onClearSlot = { slots[2] = null },
+                            onFullscreen = { ch -> onOpenFullscreen(ch, liveChannels) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                        QuadScreenPane(
+                            slotIndex = 3,
+                            channel = slots[3],
+                            isAudioActive = activeAudioSlot == 3,
+                            onActivateAudio = { activeAudioSlot = 3 },
+                            onPickChannel = { pickerSlotIndex = 3 },
+                            onClearSlot = { slots[3] = null },
+                            onFullscreen = { ch -> onOpenFullscreen(ch, liveChannels) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                }
+            }
+        }
+
+        val targetSlot = pickerSlotIndex
+        if (targetSlot != null) {
+            QuadChannelPickerOverlay(
+                slotIndex = targetSlot,
+                categories = categories,
+                channels = liveChannels,
+                currentChannel = slots[targetSlot],
+                onSelectChannel = { chosen ->
+                    slots[targetSlot] = chosen
+                    activeAudioSlot = targetSlot
+                    pickerSlotIndex = null
+                },
+                onDismiss = { pickerSlotIndex = null }
+            )
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun QuadScreenPane(
+    slotIndex: Int,
+    channel: ChannelEntity?,
+    isAudioActive: Boolean,
+    onActivateAudio: () -> Unit,
+    onPickChannel: () -> Unit,
+    onClearSlot: () -> Unit,
+    onFullscreen: (ChannelEntity) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var isBuffering by remember(channel?.id) { mutableStateOf(channel != null) }
+    var slotError by remember(channel?.id) { mutableStateOf<String?>(null) }
+
+    val exoPlayer = remember(context) {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent("UniversalTV-IPTV/1.0 (Android)")
+            .setAllowCrossProtocolRedirects(true)
+            .setKeepPostFor302Redirects(true)
+            .setConnectTimeoutMs(8_000)
+            .setReadTimeoutMs(15_000)
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(4_000, 12_000, 500, 1_200)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
+
+        ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(context).setDataSourceFactory(
+                    DefaultDataSource.Factory(context, httpFactory)
+                )
+            )
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                playWhenReady = true
+            }
+    }
+
+    LaunchedEffect(isAudioActive, exoPlayer) {
+        exoPlayer.volume = if (isAudioActive) 1f else 0f
+    }
+
+    LaunchedEffect(channel?.streamUrl) {
+        slotError = null
+        if (channel == null || channel.streamUrl.isBlank()) {
+            isBuffering = false
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+        } else {
+            isBuffering = true
+            exoPlayer.setMediaItem(
+                MediaItem.Builder()
+                    .setUri(channel.streamUrl)
+                    .setLiveConfiguration(
+                        MediaItem.LiveConfiguration.Builder()
+                            .setTargetOffsetMs(2_000)
+                            .build()
+                    )
+                    .build()
+            )
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }
+    }
+
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                isBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_READY) {
+                    slotError = null
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                slotError = "Stream unavailable"
+            }
+        }
+        exoPlayer.addListener(listener)
+        onDispose {
+            exoPlayer.removeListener(listener)
+            exoPlayer.release()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, exoPlayer, channel) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> exoPlayer.pause()
+                Lifecycle.Event.ON_RESUME -> if (channel != null) exoPlayer.play()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = NavySurface,
+        border = BorderStroke(
+            width = if (isAudioActive && channel != null) 2.dp else 1.dp,
+            color = if (isAudioActive && channel != null) ElectricCyan else NavyBorder
+        ),
+        modifier = modifier
+            .tvFocusHighlight(RoundedCornerShape(14.dp), ElectricCyan, scaleOnFocus = 1.01f)
+            .clickable {
+                if (channel == null) {
+                    onPickChannel()
+                } else if (!isAudioActive) {
+                    onActivateAudio()
+                } else {
+                    onPickChannel()
+                }
+            }
+            .testTag("quad_slot_$slotIndex")
+    ) {
+        if (channel == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.AddCircleOutline,
+                        contentDescription = "Add Channel",
+                        tint = ElectricCyan,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Screen ${slotIndex + 1} • Add Channel",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                AndroidView(
+                    factory = { ctx ->
+                        (LayoutInflater.from(ctx).inflate(R.layout.quad_player_view, null, false) as androidx.media3.ui.PlayerView).apply {
+                            isFocusable = false
+                            isFocusableInTouchMode = false
+                            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                            player = exoPlayer
+                        }
+                    },
+                    update = { view -> view.player = exoPlayer },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                if (isBuffering) {
+                    CircularProgressIndicator(
+                        color = ElectricCyan,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(28.dp),
+                        strokeWidth = 2.5.dp
+                    )
+                }
+
+                if (slotError != null) {
+                    Surface(
+                        color = Color(0xCC060C1A),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.align(Alignment.Center)
+                    ) {
+                        Text(
+                            text = slotError ?: "",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LockRose,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                // Top channel badge + audio icon
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .background(Color(0x99040917))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(if (isAudioActive) LiveEmerald else TextMuted)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "${slotIndex + 1}. ${channel.name}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = onActivateAudio,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isAudioActive) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                            contentDescription = if (isAudioActive) "Audio Active" else "Unmute Screen",
+                            tint = if (isAudioActive) ElectricCyan else TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onPickChannel,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.SwapHoriz,
+                            contentDescription = "Change Channel",
+                            tint = TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { onFullscreen(channel) },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Fullscreen,
+                            contentDescription = "Fullscreen",
+                            tint = ElectricCyan,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onClearSlot,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Clear Screen",
+                            tint = LockRose,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuadChannelPickerOverlay(
+    slotIndex: Int,
+    categories: List<CategoryEntity>,
+    channels: List<ChannelEntity>,
+    currentChannel: ChannelEntity?,
+    onSelectChannel: (ChannelEntity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedCategoryId by remember {
+        mutableStateOf<String?>(currentChannel?.categoryId?.takeIf { it.isNotBlank() })
+    }
+
+    val filteredChannels = remember(channels, selectedCategoryId) {
+        if (selectedCategoryId == null) channels else channels.filter { it.categoryId == selectedCategoryId }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xCC030712))
+            .clickable { onDismiss() }
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = NavySurface,
+            border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.55f)),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.86f)
+                .clickable(enabled = false) { }
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Select Channel for Screen ${slotIndex + 1}",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ElectricCyan
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Left: Bouquets
+                    LazyColumn(
+                        modifier = Modifier.weight(0.36f).fillMaxHeight(),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        item {
+                            PickerRowItem(
+                                label = "All Channels (${channels.size})",
+                                selected = selectedCategoryId == null,
+                                onClick = { selectedCategoryId = null }
+                            )
+                        }
+                        items(categories, key = { it.id }) { cat ->
+                            PickerRowItem(
+                                label = cat.name,
+                                selected = selectedCategoryId == cat.categoryId,
+                                onClick = { selectedCategoryId = cat.categoryId }
+                            )
+                        }
+                    }
+                    // Right: Channels
+                    LazyColumn(
+                        modifier = Modifier.weight(0.64f).fillMaxHeight(),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(filteredChannels, key = { it.id }) { ch ->
+                            PickerRowItem(
+                                label = ch.name,
+                                selected = ch.id == currentChannel?.id,
+                                onClick = { onSelectChannel(ch) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerRowItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) BroadcastBlue.copy(alpha = 0.35f) else NavySurfaceElevated,
+        border = BorderStroke(1.dp, if (selected) ElectricCyan else NavyBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan, scaleOnFocus = 1.01f)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+        )
+    }
+}
