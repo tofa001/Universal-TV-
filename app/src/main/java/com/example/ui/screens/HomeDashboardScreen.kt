@@ -421,105 +421,126 @@ private fun DashboardTopBar(
     onOpenThemePicker: () -> Unit,
     onOpenPlaylistManager: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        UniversalTvLogo(compact = !isWide)
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val barWidth = maxWidth
+        val showFullDate = barWidth >= 980.dp
+        val showSearchLabel = barWidth >= 820.dp
 
-        if (isWide) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = timeStr,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
-                )
-                Text(
-                    text = dateStr,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Surface(
-                    onClick = onOpenMasterSearch,
-                    shape = RoundedCornerShape(10.dp),
-                    color = NavySurface.copy(alpha = 0.85f),
-                    border = BorderStroke(1.dp, NavyBorder),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            UniversalTvLogo(compact = !isWide)
+
+            if (isWide) {
+                Row(
                     modifier = Modifier
-                        .height(40.dp)
-                        .testTag("master_search_button")
+                        .weight(1f)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = "Master Search",
-                            tint = ElectricCyan,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = timeStr,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary
+                    )
+                    if (showFullDate) {
                         Text(
-                            text = "Master Search",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = TextPrimary
+                            text = dateStr,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
                         )
                     }
+                    Surface(
+                        onClick = onOpenMasterSearch,
+                        shape = RoundedCornerShape(10.dp),
+                        color = NavySurface.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, NavyBorder),
+                        modifier = Modifier
+                            .height(40.dp)
+                            .testTag("master_search_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = if (showSearchLabel) 12.dp else 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "Master Search",
+                                tint = ElectricCyan,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            if (showSearchLabel) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (barWidth >= 980.dp) "Master Search" else "Search",
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = TextPrimary
+                                )
+                            }
+                        }
+                    }
                 }
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
             }
-        }
 
-        // Right Action Icons (matching reference layout)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isWide) 4.dp else 0.dp)
-        ) {
-            HeaderIconButton(
-                icon = Icons.Filled.GridView,
-                contentDescription = "EPG Guide",
-                tag = "epg_nav_button",
-                onClick = onOpenEpgGuide
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.Notifications,
-                contentDescription = "Notifications",
-                tag = "notifications_button",
-                onClick = onOpenNotifications
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.Person,
-                contentDescription = "Account Info",
-                tag = "account_info_button",
-                onClick = onOpenAccountInfo
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.Videocam,
-                contentDescription = "Watchlist & History",
-                tag = "history_nav_button",
-                onClick = onOpenWatchlistHistory
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.Palette,
-                contentDescription = "Choose App Theme",
-                tag = "theme_picker_button",
-                onClick = onOpenThemePicker
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.Settings,
-                contentDescription = "Settings & Parental Control",
-                tag = "settings_nav_button",
-                onClick = onOpenSettings
-            )
-            HeaderIconButton(
-                icon = Icons.Filled.SwitchAccount,
-                contentDescription = "Switch Playlist",
-                tag = "playlists_nav_button",
-                onClick = onOpenPlaylistManager
-            )
+            // Right Action Icons
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                HeaderIconButton(
+                    icon = Icons.Filled.GridView,
+                    contentDescription = "EPG Guide",
+                    tag = "epg_nav_button",
+                    onClick = onOpenEpgGuide
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.Notifications,
+                    contentDescription = "Notifications",
+                    tag = "notifications_button",
+                    onClick = onOpenNotifications
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.Person,
+                    contentDescription = "Account Info",
+                    tag = "account_info_button",
+                    onClick = onOpenAccountInfo
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.Videocam,
+                    contentDescription = "Watchlist & History",
+                    tag = "history_nav_button",
+                    onClick = onOpenWatchlistHistory
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.Palette,
+                    contentDescription = "Choose App Theme",
+                    tag = "theme_picker_button",
+                    onClick = onOpenThemePicker
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.Settings,
+                    contentDescription = "Settings & Parental Control",
+                    tag = "settings_nav_button",
+                    onClick = onOpenSettings
+                )
+                HeaderIconButton(
+                    icon = Icons.Filled.SwitchAccount,
+                    contentDescription = "Switch Playlist",
+                    tag = "playlists_nav_button",
+                    onClick = onOpenPlaylistManager
+                )
+            }
         }
     }
 }

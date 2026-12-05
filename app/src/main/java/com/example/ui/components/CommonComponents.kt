@@ -207,10 +207,10 @@ fun UniversalTvLogo(
     ) {
         Box(
             modifier = Modifier
-                .size(if (compact) 40.dp else 48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(if (compact) 36.dp else 44.dp)
+                .clip(RoundedCornerShape(11.dp))
                 .background(Color(0xFFFAFAFA))
-                .border(1.5.dp, ElectricCyan.copy(alpha = 0.75f), RoundedCornerShape(12.dp)),
+                .border(1.5.dp, ElectricCyan.copy(alpha = 0.75f), RoundedCornerShape(11.dp)),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -222,24 +222,29 @@ fun UniversalTvLogo(
                     .padding(2.dp)
             )
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "UNIVERSAL",
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (compact) 16.sp else 19.sp,
-                        letterSpacing = 1.2.sp
+                        fontSize = if (compact) 14.sp else 16.sp,
+                        letterSpacing = 0.6.sp
                     ),
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "PLAYER",
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
-                        fontSize = if (compact) 16.sp else 19.sp
+                        fontSize = if (compact) 14.sp else 16.sp,
+                        letterSpacing = 0.4.sp
                     ),
                     color = SeriesAmber
                 )
@@ -247,8 +252,10 @@ fun UniversalTvLogo(
             if (!compact) {
                 Text(
                     text = "IPTV STREAMING",
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 2.4.sp,
+                        letterSpacing = 2.0.sp,
                         fontSize = 9.sp
                     ),
                     color = ElectricCyan
