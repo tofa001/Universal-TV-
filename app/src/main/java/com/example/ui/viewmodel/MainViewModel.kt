@@ -17,6 +17,8 @@ import com.example.data.remote.XtreamEpisodeDto
 import com.example.data.remote.XtreamVodDetailInfo
 import com.example.data.repository.IptvRepository
 import com.example.data.repository.SeriesDetailResult
+import com.example.player.DecoderPreference
+import com.example.player.PlayerEngineMode
 import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -299,6 +301,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.setAppTheme(theme.id)
             _uiMessages.tryEmit("Theme applied: ${theme.displayName}")
+        }
+    }
+
+    fun setDecoderPreference(preference: DecoderPreference) {
+        viewModelScope.launch {
+            preferences.setDecoderPreference(preference.id)
+        }
+    }
+
+    fun setPlayerEngineMode(mode: PlayerEngineMode) {
+        viewModelScope.launch {
+            preferences.setPlayerEngineMode(mode.id)
+            _uiMessages.tryEmit("Player Engine: ${mode.label}")
         }
     }
 

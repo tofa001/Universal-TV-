@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Forward10
@@ -74,7 +75,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -102,25 +102,21 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackException
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
 import com.example.data.local.EpgProgramEntity
+import com.example.player.AutoFailoverPlayerEngine
+import com.example.player.DecoderPreference
+import com.example.player.IptvPlayerEngine
+import com.example.player.PlayerBufferProfile
+import com.example.player.PlayerEngineMode
+import com.example.player.PlayerMediaRequest
+import com.example.player.TrackSelectionDialog
 import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
@@ -158,6 +154,10 @@ fun VideoPlayerScreen(
     allOverlayChannels: List<ChannelEntity> = emptyList(),
     aspectMode: Int,
     onAspectModeChange: (Int) -> Unit,
+    engineMode: PlayerEngineMode = PlayerEngineMode.AUTO,
+    onEngineModeChange: (PlayerEngineMode) -> Unit = {},
+    decoderPreference: DecoderPreference = DecoderPreference.HARDWARE_FIRST,
+    onDecoderPreferenceChange: (DecoderPreference) -> Unit = {},
     isRecording: Boolean = false,
     onOpenScreenRecord: (() -> Unit)? = null,
     onBack: () -> Unit,
@@ -175,14 +175,9 @@ fun VideoPlayerScreen(
     var isScreenLocked by remember { mutableStateOf(false) }
     var showChannelDrawer by remember { mutableStateOf(request.openOverlayOnStart) }
     var showCategoriesPane by remember { mutableStateOf(false) }
+    var showTrackDialog by remember { mutableStateOf(false) }
     var showZapBanner by remember { mutableStateOf(false) }
     var zapBannerToken by remember { mutableIntStateOf(0) }
-    var isPlaying by remember { mutableStateOf(true) }
-    var isBuffering by remember { mutableStateOf(true) }
-    var playerError by remember { mutableStateOf<String?>(null) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var videoResolution by remember { mutableStateOf("") }
     var reloadTrigger by remember { mutableIntStateOf(0) }
 
     // Prevents a single OK/ENTER KeyDown->KeyUp press from closing/clicking right after opening/switching focus
@@ -203,41 +198,28 @@ fun VideoPlayerScreen(
     val playerFocusRequester = remember { FocusRequester() }
     val hudPlayFocusRequester = remember { FocusRequester() }
 
-    val exoPlayer = remember(context) {
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("UniversalTV-IPTV/1.0 (Android)")
-            .setAllowCrossProtocolRedirects(true)
-            .setKeepPostFor302Redirects(true)
-            .setConnectTimeoutMs(8_000)
-            .setReadTimeoutMs(15_000)
+    val playerEngine: IptvPlayerEngine = remember(context) {
+        AutoFailoverPlayerEngine(
+            context = context,
+            initialEngineMode = engineMode,
+            initialDecoderPreference = decoderPreference
+        )
+    }
+    val engineState by playerEngine.state.collectAsStateWithLifecycle()
 
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(
-                /* minBufferMs = */ 8_000,
-                /* maxBufferMs = */ 25_000,
-                /* bufferForPlaybackMs = */ 500,
-                /* bufferForPlaybackAfterRebufferMs = */ 1_200
-            )
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
+    val isPlaying = engineState.isPlaying
+    val isBuffering = engineState.isBuffering
+    val playerError = engineState.errorMessage
+    val durationMs = engineState.durationMs
+    val positionMs = engineState.positionMs
+    val videoResolution = engineState.resolutionLabel
 
-        val renderersFactory = DefaultRenderersFactory(context)
-            .setEnableDecoderFallback(true)
+    LaunchedEffect(engineMode) {
+        playerEngine.setEngineMode(engineMode)
+    }
 
-        val trackSelector = DefaultTrackSelector(context)
-
-        ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context).setDataSourceFactory(
-                    DefaultDataSource.Factory(context, httpFactory)
-                )
-            )
-            .setTrackSelector(trackSelector)
-            .setLoadControl(loadControl)
-            .build()
-            .apply {
-                playWhenReady = true
-            }
+    LaunchedEffect(decoderPreference) {
+        playerEngine.setDecoderPreference(decoderPreference)
     }
 
     // Keep screen on while watching
@@ -250,78 +232,35 @@ fun VideoPlayerScreen(
     }
 
     // Lifecycle pause/resume + disposal
-    DisposableEffect(lifecycleOwner, exoPlayer) {
+    DisposableEffect(lifecycleOwner, playerEngine) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> exoPlayer.pause()
-                Lifecycle.Event.ON_RESUME -> if (isPlaying) exoPlayer.play()
+                Lifecycle.Event.ON_PAUSE -> playerEngine.pause()
+                Lifecycle.Event.ON_RESUME -> if (isPlaying) playerEngine.play()
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            if (!isLive && exoPlayer.currentPosition > 0L) {
-                onSavePosition(channel.id, exoPlayer.currentPosition)
+            if (!isLive && playerEngine.state.value.positionMs > 0L) {
+                onSavePosition(channel.id, playerEngine.state.value.positionMs)
             }
-            exoPlayer.release()
+            playerEngine.release()
         }
     }
 
-    // Load MediaItem whenever streamUrl or reloadTrigger changes
-    LaunchedEffect(streamUrl, reloadTrigger) {
-        playerError = null
-        isBuffering = true
-        if (streamUrl.isBlank()) {
-            isBuffering = false
-            playerError = "Stream URL is empty for this channel."
-            return@LaunchedEffect
-        }
-        val mediaBuilder = MediaItem.Builder().setUri(streamUrl)
-        if (isLive) {
-            mediaBuilder.setLiveConfiguration(
-                MediaItem.LiveConfiguration.Builder()
-                    .setTargetOffsetMs(2_000L)
-                    .setMinOffsetMs(800L)
-                    .setMaxOffsetMs(6_000L)
-                    .build()
+    // Load stream through unified IptvPlayerEngine whenever streamUrl or reloadTrigger changes
+    LaunchedEffect(streamUrl, isLive, reloadTrigger) {
+        val profile = if (isLive) PlayerBufferProfile.LIVE else PlayerBufferProfile.VOD
+        playerEngine.load(
+            PlayerMediaRequest(
+                url = streamUrl,
+                isLive = isLive,
+                startPositionMs = if (!isLive) channel.watchPositionMs else 0L,
+                bufferProfile = profile
             )
-        }
-        exoPlayer.setMediaItem(mediaBuilder.build(), /* resetPosition = */ true)
-        exoPlayer.prepare()
-        if (!isLive && channel.watchPositionMs > 5000L) {
-            exoPlayer.seekTo(channel.watchPositionMs)
-        }
-        exoPlayer.playWhenReady = true
-    }
-
-    // Listen to ExoPlayer state
-    DisposableEffect(exoPlayer) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                isBuffering = playbackState == Player.STATE_BUFFERING
-                if (playbackState == Player.STATE_READY) {
-                    durationMs = exoPlayer.duration.coerceAtLeast(0L)
-                }
-            }
-
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-            }
-
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) {
-                    videoResolution = "${videoSize.width}x${videoSize.height}"
-                }
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                isBuffering = false
-                playerError = error.localizedMessage ?: "Unable to play stream. Check connection or stream format (.m3u8 / .ts)."
-            }
-        }
-        exoPlayer.addListener(listener)
-        onDispose { exoPlayer.removeListener(listener) }
+        )
     }
 
     // Auto-hide quick zap banner after 3 seconds
@@ -334,12 +273,11 @@ fun VideoPlayerScreen(
     }
 
     // Poll progress & auto-hide controls
-    LaunchedEffect(exoPlayer, isPlaying, showControls, showChannelDrawer) {
+    LaunchedEffect(playerEngine, isPlaying, showControls, showChannelDrawer, showTrackDialog) {
         var idleTicks = 0
         while (true) {
-            positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-            durationMs = exoPlayer.duration.coerceAtLeast(0L)
-            if (showControls && isPlaying && !showChannelDrawer) {
+            playerEngine.pollProgress()
+            if (showControls && isPlaying && !showChannelDrawer && !showTrackDialog) {
                 idleTicks++
                 if (idleTicks >= 6) {
                     showControls = false
@@ -441,7 +379,8 @@ fun VideoPlayerScreen(
         return true
     }
 
-    LaunchedEffect(showChannelDrawer, showControls, isScreenLocked) {
+    LaunchedEffect(showChannelDrawer, showControls, isScreenLocked, showTrackDialog) {
+        if (showTrackDialog) return@LaunchedEffect
         if (!showChannelDrawer && (!showControls || isScreenLocked)) {
             repeat(2) {
                 withFrameNanos { }
@@ -460,6 +399,8 @@ fun VideoPlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
             .onPreviewKeyEvent { keyEvent ->
+                if (showTrackDialog) return@onPreviewKeyEvent false
+
                 val code = keyEvent.nativeKeyEvent.keyCode
 
                 // Swallow the matching KeyUp when an earlier KeyDown opened the overlay or shifted focus
@@ -500,7 +441,7 @@ fun VideoPlayerScreen(
                             showControls = true
                             true
                         } else if (!isScreenLocked && !isLive) {
-                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            playerEngine.togglePlayPause()
                             true
                         } else {
                             false
@@ -510,17 +451,17 @@ fun VideoPlayerScreen(
                         if (!showControls) {
                             showControls = true
                         } else if (!isScreenLocked) {
-                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            playerEngine.togglePlayPause()
                         }
                         true
                     }
                     code == AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> {
-                        exoPlayer.play()
+                        playerEngine.play()
                         showControls = true
                         true
                     }
                     code == AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                        exoPlayer.pause()
+                        playerEngine.pause()
                         showControls = true
                         true
                     }
@@ -552,7 +493,7 @@ fun VideoPlayerScreen(
                     }
                     code == AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
                         if (!isLive && !showControls) {
-                            exoPlayer.seekTo(exoPlayer.currentPosition + 10_000L)
+                            playerEngine.seekBy(10_000L)
                             showControls = true
                             true
                         } else if (isLive && !showControls) {
@@ -562,7 +503,7 @@ fun VideoPlayerScreen(
                     }
                     code == AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
                         if (!isLive && !showControls) {
-                            exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
+                            playerEngine.seekBy(-10_000L)
                             showControls = true
                             true
                         } else if (isLive && !showControls && !isScreenLocked && sourceChannels.isNotEmpty()) {
@@ -579,7 +520,7 @@ fun VideoPlayerScreen(
                 }
             }
             .focusRequester(playerFocusRequester)
-            .focusable(enabled = !showChannelDrawer && (!showControls || isScreenLocked))
+            .focusable(enabled = !showChannelDrawer && !showTrackDialog && (!showControls || isScreenLocked))
             // Use pointerInput tap gestures so D-Pad OK KeyUp never triggers root tap dismissal
             .pointerInput(Unit) {
                 detectTapGestures {
@@ -592,33 +533,39 @@ fun VideoPlayerScreen(
                 }
             }
     ) {
-        // Video Surface
+        // Video Surface via Unified IptvPlayerEngine
         AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                    player = exoPlayer
-                    this.resizeMode = resizeMode
-                }
-            },
-            update = { view ->
-                view.player = exoPlayer
-                view.resizeMode = resizeMode
-            },
+            factory = { ctx -> playerEngine.createVideoView(ctx) },
+            update = { view -> playerEngine.updateVideoView(view, resizeMode) },
             modifier = Modifier.fillMaxSize()
         )
 
-        // Buffering Indicator
-        if (isBuffering && playerError == null) {
-            CircularProgressIndicator(
-                color = ElectricCyan,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(52.dp)
-            )
+        // Buffering & Auto-Retry Indicator
+        if ((isBuffering || engineState.isRetrying) && playerError == null) {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(
+                    color = ElectricCyan,
+                    modifier = Modifier.size(52.dp)
+                )
+                if (engineState.isRetrying && engineState.retryAttempt > 0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xCC070D1D),
+                        border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.6f))
+                    ) {
+                        Text(
+                            text = "Reconnecting (${engineState.retryAttempt}/${engineState.maxRetryAttempts})...",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = ElectricCyan,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
         }
 
         // Brief Quick-Zap Banner when pressing UP / DOWN on TV Remote
@@ -710,7 +657,7 @@ fun VideoPlayerScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
-                            onClick = { reloadTrigger++ },
+                            onClick = { playerEngine.retry() },
                             colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
                         ) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -840,6 +787,35 @@ fun VideoPlayerScreen(
                                     )
                                 }
                             }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = NavySurfaceElevated
+                            ) {
+                                Text(
+                                    text = engineState.engineLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (engineState.didFailoverToIjk) SeriesAmber else ElectricCyan,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = NavySurfaceElevated
+                            ) {
+                                val decoderLabel = if (engineState.engineLabel.contains("IJK", ignoreCase = true)) {
+                                    if (engineState.isHardwareVideo) "MediaCodec HW" else "FFmpeg SW"
+                                } else {
+                                    engineState.decoderBadge
+                                }
+                                Text(
+                                    text = decoderLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LiveEmerald,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                         val sub = request.episodeTitle ?: nowProgram?.title ?: liveChannelRecord.categoryName
                         if (sub.isNotBlank()) {
@@ -913,7 +889,7 @@ fun VideoPlayerScreen(
                         }
                     } else if (!isLive) {
                         IconButton(
-                            onClick = { exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L)) },
+                            onClick = { playerEngine.seekBy(-10_000L) },
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(CircleShape)
@@ -924,9 +900,7 @@ fun VideoPlayerScreen(
                     }
 
                     IconButton(
-                        onClick = {
-                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-                        },
+                        onClick = { playerEngine.togglePlayPause() },
                         modifier = Modifier
                             .size(68.dp)
                             .clip(CircleShape)
@@ -954,7 +928,7 @@ fun VideoPlayerScreen(
                         }
                     } else if (!isLive) {
                         IconButton(
-                            onClick = { exoPlayer.seekTo(exoPlayer.currentPosition + 10_000L) },
+                            onClick = { playerEngine.seekBy(10_000L) },
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(CircleShape)
@@ -979,7 +953,7 @@ fun VideoPlayerScreen(
                             Text(formatDuration(positionMs), style = MaterialTheme.typography.labelSmall, color = TextPrimary)
                             Slider(
                                 value = positionMs.toFloat().coerceIn(0f, durationMs.toFloat()),
-                                onValueChange = { exoPlayer.seekTo(it.toLong()) },
+                                onValueChange = { playerEngine.seekTo(it.toLong()) },
                                 valueRange = 0f..durationMs.toFloat(),
                                 colors = SliderDefaults.colors(
                                     thumbColor = ElectricCyan,
@@ -1004,7 +978,8 @@ fun VideoPlayerScreen(
                                 onClick = { onAspectModeChange((aspectMode + 1) % 3) },
                                 shape = RoundedCornerShape(10.dp),
                                 color = Color(0xAA0E1D45),
-                                border = BorderStroke(1.dp, NavyBorder)
+                                border = BorderStroke(1.dp, NavyBorder),
+                                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1017,10 +992,30 @@ fun VideoPlayerScreen(
                             }
 
                             Surface(
+                                onClick = { showTrackDialog = true },
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xAA0E1D45),
+                                border = BorderStroke(1.dp, NavyBorder),
+                                modifier = Modifier
+                                    .tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan)
+                                    .testTag("player_tracks_button")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Audiotrack, contentDescription = "Audio and Subtitles", tint = ElectricCyan, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Audio / CC", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                                }
+                            }
+
+                            Surface(
                                 onClick = { reloadTrigger++ },
                                 shape = RoundedCornerShape(10.dp),
                                 color = Color(0xAA0E1D45),
-                                border = BorderStroke(1.dp, NavyBorder)
+                                border = BorderStroke(1.dp, NavyBorder),
+                                modifier = Modifier.tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan)
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1033,7 +1028,10 @@ fun VideoPlayerScreen(
                             }
                         }
 
-                        IconButton(onClick = { isScreenLocked = true }) {
+                        IconButton(
+                            onClick = { isScreenLocked = true },
+                            modifier = Modifier.tvFocusHighlight(CircleShape, ElectricCyan)
+                        ) {
                             Icon(Icons.Filled.LockOpen, contentDescription = "Lock Controls", tint = TextPrimary)
                         }
                     }
@@ -1080,6 +1078,23 @@ fun VideoPlayerScreen(
                     showCategoriesPane = false
                     showChannelDrawer = false
                 }
+            )
+        }
+
+        if (showTrackDialog) {
+            TrackSelectionDialog(
+                state = engineState,
+                onSelectAudio = { playerEngine.selectAudioTrack(it) },
+                onSelectSubtitle = { playerEngine.selectSubtitleTrack(it) },
+                onSelectDecoderPreference = { pref ->
+                    onDecoderPreferenceChange(pref)
+                    playerEngine.setDecoderPreference(pref)
+                },
+                onSelectEngineMode = { mode ->
+                    onEngineModeChange(mode)
+                    playerEngine.setEngineMode(mode)
+                },
+                onDismiss = { showTrackDialog = false }
             )
         }
     }

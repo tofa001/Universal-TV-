@@ -73,15 +73,15 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
+import com.example.player.DecoderPreference
+import com.example.player.PlaybackDataSourceFactory
+import com.example.player.PlayerBufferProfile
 import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
@@ -344,27 +344,21 @@ private fun QuadScreenPane(
     var isBuffering by remember(channel?.id) { mutableStateOf(channel != null) }
     var slotError by remember(channel?.id) { mutableStateOf<String?>(null) }
 
+    var retryCount by remember(channel?.id) { mutableIntStateOf(0) }
+
     val exoPlayer = remember(context) {
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent("UniversalTV-IPTV/1.0 (Android)")
-            .setAllowCrossProtocolRedirects(true)
-            .setKeepPostFor302Redirects(true)
-            .setConnectTimeoutMs(8_000)
-            .setReadTimeoutMs(15_000)
-
-        val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(4_000, 12_000, 500, 1_200)
-            .setPrioritizeTimeOverSizeThresholds(true)
-            .build()
-
-        val renderersFactory = DefaultRenderersFactory(context)
-            .setEnableDecoderFallback(true)
+        val dataSourceFactory = PlaybackDataSourceFactory.createDataSourceFactory(context)
+        val loadControl = PlaybackDataSourceFactory.createLoadControl(PlayerBufferProfile.QUAD)
+        val renderersFactory = PlaybackDataSourceFactory.createRenderersFactory(
+            context = context,
+            preference = DecoderPreference.HARDWARE_FIRST
+        )
 
         ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context).setDataSourceFactory(
-                    DefaultDataSource.Factory(context, httpFactory)
-                )
+                DefaultMediaSourceFactory(context)
+                    .setDataSourceFactory(dataSourceFactory)
+                    .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2))
             )
             .setLoadControl(loadControl)
             .build()
@@ -379,6 +373,7 @@ private fun QuadScreenPane(
 
     LaunchedEffect(channel?.streamUrl) {
         slotError = null
+        retryCount = 0
         if (channel == null || channel.streamUrl.isBlank()) {
             isBuffering = false
             exoPlayer.stop()
@@ -390,7 +385,9 @@ private fun QuadScreenPane(
                     .setUri(channel.streamUrl)
                     .setLiveConfiguration(
                         MediaItem.LiveConfiguration.Builder()
-                            .setTargetOffsetMs(2_000)
+                            .setTargetOffsetMs(2_500)
+                            .setMinOffsetMs(1_000)
+                            .setMaxOffsetMs(8_000)
                             .build()
                     )
                     .build()
@@ -406,12 +403,26 @@ private fun QuadScreenPane(
                 isBuffering = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_READY) {
                     slotError = null
+                    retryCount = 0
                 }
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                isBuffering = false
-                slotError = "Stream unavailable"
+                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                    exoPlayer.seekToDefaultPosition()
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                    return
+                }
+                if (retryCount < 2 && channel != null && channel.streamUrl.isNotBlank()) {
+                    retryCount++
+                    isBuffering = true
+                    exoPlayer.prepare()
+                    exoPlayer.playWhenReady = true
+                } else {
+                    isBuffering = false
+                    slotError = "Stream unavailable"
+                }
             }
         }
         exoPlayer.addListener(listener)

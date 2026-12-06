@@ -25,7 +25,9 @@ data class UserSettings(
     val preferredLiveFormat: String = "m3u8", // "m3u8" or "ts"
     val epgTimeShiftHours: Int = 0,
     val playerAspectMode: Int = 0, // 0=Fit, 1=Fill, 2=Zoom
-    val appTheme: String = "spacial" // "algerie", "goldy", "spacial"
+    val appTheme: String = "spacial", // "algerie", "goldy", "spacial"
+    val decoderPreference: String = "hw_first", // "hw_only", "hw_first", or "ffmpeg_prefer"
+    val playerEngineMode: String = "auto" // "auto", "exo_hw", "exo_ffmpeg", "ijk"
 )
 
 class PreferencesManager(private val context: Context) {
@@ -40,6 +42,8 @@ class PreferencesManager(private val context: Context) {
         val EPG_OFFSET_HOURS = intPreferencesKey("epg_offset_hours")
         val PLAYER_ASPECT_MODE = intPreferencesKey("player_aspect_mode")
         val APP_THEME = stringPreferencesKey("app_theme")
+        val DECODER_PREFERENCE = stringPreferencesKey("decoder_preference")
+        val PLAYER_ENGINE_MODE = stringPreferencesKey("player_engine_mode")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -54,7 +58,9 @@ class PreferencesManager(private val context: Context) {
             preferredLiveFormat = prefs[Keys.LIVE_FORMAT] ?: "m3u8",
             epgTimeShiftHours = prefs[Keys.EPG_OFFSET_HOURS] ?: 0,
             playerAspectMode = prefs[Keys.PLAYER_ASPECT_MODE] ?: 0,
-            appTheme = prefs[Keys.APP_THEME] ?: "spacial"
+            appTheme = prefs[Keys.APP_THEME] ?: "spacial",
+            decoderPreference = prefs[Keys.DECODER_PREFERENCE] ?: "hw_first",
+            playerEngineMode = prefs[Keys.PLAYER_ENGINE_MODE] ?: "auto"
         )
     }
 
@@ -129,6 +135,18 @@ class PreferencesManager(private val context: Context) {
     suspend fun setAppTheme(themeId: String) {
         context.dataStore.edit { prefs ->
             prefs[Keys.APP_THEME] = themeId
+        }
+    }
+
+    suspend fun setDecoderPreference(preferenceId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DECODER_PREFERENCE] = preferenceId
+        }
+    }
+
+    suspend fun setPlayerEngineMode(modeId: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.PLAYER_ENGINE_MODE] = modeId
         }
     }
 

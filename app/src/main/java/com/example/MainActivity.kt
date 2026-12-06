@@ -45,6 +45,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
+import com.example.player.DecoderPreference
+import com.example.player.PlayerEngineMode
 import com.example.recording.ScreenRecorderController
 import com.example.ui.components.AccountInfoDialog
 import com.example.ui.components.AddSourceDialog
@@ -373,6 +375,7 @@ fun UniversalTvApp(
                     onSetLiveFormat = { viewModel.setPreferredLiveFormat(it) },
                     onSetEpgShift = { viewModel.setEpgTimeShiftHours(it) },
                     onSetAppTheme = { viewModel.setAppTheme(it) },
+                    onSetEngineMode = { viewModel.setPlayerEngineMode(it) },
                     onClearSessionUnlocks = { viewModel.clearSessionUnlocks() }
                 )
             }
@@ -478,6 +481,10 @@ fun UniversalTvApp(
                         allOverlayChannels = overlayUnlockedChannels,
                         aspectMode = settings.playerAspectMode,
                         onAspectModeChange = { viewModel.setPlayerAspectMode(it) },
+                        engineMode = PlayerEngineMode.fromId(settings.playerEngineMode),
+                        onEngineModeChange = { viewModel.setPlayerEngineMode(it) },
+                        decoderPreference = DecoderPreference.fromId(settings.decoderPreference),
+                        onDecoderPreferenceChange = { viewModel.setDecoderPreference(it) },
                         isRecording = recordingState.isRecording,
                         onOpenScreenRecord = { showScreenRecordDialog = true },
                         onBack = { navController.popBackStack() },

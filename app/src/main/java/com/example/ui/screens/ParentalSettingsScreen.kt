@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -54,9 +57,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.CategoryEntity
 import com.example.data.local.UserSettings
+import com.example.player.IjkIptvPlayerEngine
+import com.example.player.PlaybackDataSourceFactory
+import com.example.player.PlayerEngineMode
 import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.ParentalPinDialog
 import com.example.ui.components.ThemeOptionCardsRow
+import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
@@ -71,6 +78,7 @@ import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParentalSettingsScreen(
     settings: UserSettings,
@@ -86,6 +94,7 @@ fun ParentalSettingsScreen(
     onSetLiveFormat: (String) -> Unit,
     onSetEpgShift: (Int) -> Unit,
     onSetAppTheme: (AppTheme) -> Unit,
+    onSetEngineMode: (PlayerEngineMode) -> Unit = {},
     onClearSessionUnlocks: () -> Unit
 ) {
     // If Parental PIN is set and enabled, require PIN entry before editing Parental Control locks
@@ -157,6 +166,113 @@ fun ParentalSettingsScreen(
                             ThemeOptionCardsRow(
                                 currentTheme = AppTheme.fromId(settings.appTheme),
                                 onSelectTheme = onSetAppTheme
+                            )
+                        }
+                    }
+                }
+
+                // --- PLAYER ENGINE SELECTOR (ESMAX MULTI-ENGINE) ---
+                item {
+                    val activeMode = PlayerEngineMode.fromId(settings.playerEngineMode)
+                    val ffmpegReady = remember { PlaybackDataSourceFactory.isFfmpegAvailable() }
+                    val ijkReady = remember { IjkIptvPlayerEngine.isIjkAvailable() }
+                    val activeDecoderLabel = when (activeMode) {
+                        PlayerEngineMode.AUTO -> if (ffmpegReady) "HW Video + FFmpeg Audio (AUTO IJK Failover)" else "HW MediaCodec (AUTO)"
+                        PlayerEngineMode.EXO_HARDWARE -> "MediaCodec Hardware Only"
+                        PlayerEngineMode.EXO_FFMPEG -> if (ffmpegReady) "Hardware + FFmpeg Audio Extension" else "FFmpeg Extension Unavailable"
+                        PlayerEngineMode.IJK_PLAYER -> if (ijkReady) "MediaCodec HW / FFmpeg 5.1 SW + OpenSSL 3" else "IJK Native Libraries Unavailable"
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = NavySurface,
+                        border = BorderStroke(1.dp, NavyBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Memory, contentDescription = null, tint = ElectricCyan)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Player Engine • محرك التشغيل",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = ElectricCyan
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Active: ${activeMode.label} • Decoder: $activeDecoderLabel",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                PlayerEngineMode.entries.forEach { mode ->
+                                    val isSelected = activeMode == mode
+                                    val isEnabled = mode != PlayerEngineMode.IJK_PLAYER || ijkReady
+                                    FilterChip(
+                                        selected = isSelected,
+                                        enabled = isEnabled,
+                                        onClick = { onSetEngineMode(mode) },
+                                        label = { Text(mode.label) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = BroadcastBlue,
+                                            selectedLabelColor = TextPrimary,
+                                            containerColor = NavySurfaceElevated,
+                                            labelColor = TextSecondary
+                                        ),
+                                        modifier = Modifier
+                                            .tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan)
+                                            .testTag("settings_engine_${mode.id}")
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = activeMode.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = NavySurfaceElevated,
+                                    border = BorderStroke(1.dp, if (ffmpegReady) LiveEmerald.copy(alpha = 0.5f) else SeriesAmber)
+                                ) {
+                                    Text(
+                                        text = if (ffmpegReady) "FFmpeg Decoder: Active" else "FFmpeg Decoder: Unavailable",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (ffmpegReady) LiveEmerald else SeriesAmber,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = NavySurfaceElevated,
+                                    border = BorderStroke(1.dp, if (ijkReady) LiveEmerald.copy(alpha = 0.5f) else LockRose)
+                                ) {
+                                    Text(
+                                        text = if (ijkReady) "IJK Engine: Ready (TLS 1.3 + 16KB)" else "IJK Engine: Unavailable",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (ijkReady) LiveEmerald else LockRose,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Quad Multi-Screen stays locked on Media3 ExoPlayer for stability.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextMuted
                             )
                         }
                     }
