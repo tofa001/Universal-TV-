@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -44,6 +45,7 @@ import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.SourceType
 import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.formatExpirationDate
+import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
@@ -79,7 +81,10 @@ fun PlaylistManagerScreen(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.testTag("playlists_back_button")
+                    modifier = Modifier
+                        .size(48.dp)
+                        .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                        .testTag("playlists_back_button")
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                 }
@@ -95,7 +100,9 @@ fun PlaylistManagerScreen(
                     onClick = onAddSource,
                     colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("add_new_playlist_button")
+                    modifier = Modifier
+                        .tvFocusHighlight(RoundedCornerShape(12.dp), ElectricCyan, scaleOnFocus = 1.04f, fillOnFocusAlpha = 0.18f)
+                        .testTag("add_new_playlist_button")
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -135,7 +142,9 @@ fun PlaylistManagerScreen(
                             shape = RoundedCornerShape(16.dp),
                             color = if (src.isActive) BroadcastBlue.copy(alpha = 0.2f) else NavySurface,
                             border = BorderStroke(1.5.dp, if (src.isActive) ElectricCyan else NavyBorder),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tvFocusHighlight(RoundedCornerShape(16.dp), ElectricCyan, scaleOnFocus = 1.02f, fillOnFocusAlpha = 0.12f)
                         ) {
                             Row(
                                 modifier = Modifier.padding(16.dp),
@@ -182,7 +191,12 @@ fun PlaylistManagerScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                IconButton(onClick = { onDeleteSource(src.id) }) {
+                                IconButton(
+                                    onClick = { onDeleteSource(src.id) },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .tvFocusHighlight(CircleShape, LockRose, scaleOnFocus = 1.12f, fillOnFocusAlpha = 0.24f)
+                                ) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Delete Source", tint = LockRose)
                                 }
                             }

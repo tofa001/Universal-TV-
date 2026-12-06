@@ -203,7 +203,10 @@ fun ChannelBrowserScreen(
                 ) {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("browser_back_button")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .tvFocusHighlight(CircleShape, accentColor, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                            .testTag("browser_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -266,7 +269,10 @@ fun ChannelBrowserScreen(
 
                     IconButton(
                         onClick = onRefresh,
-                        modifier = Modifier.testTag("browser_refresh_button")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .tvFocusHighlight(CircleShape, accentColor, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                            .testTag("browser_refresh_button")
                     ) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = TextPrimary)
                     }
@@ -538,6 +544,7 @@ private fun CategorySidebarItem(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
+            .tvFocusHighlight(RoundedCornerShape(12.dp), accentColor, scaleOnFocus = 1.03f, fillOnFocusAlpha = 0.16f)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -689,7 +696,12 @@ private fun LiveChannelCard(
                 )
             }
 
-            IconButton(onClick = onToggleFavorite) {
+            IconButton(
+                onClick = onToggleFavorite,
+                modifier = Modifier
+                    .size(48.dp)
+                    .tvFocusHighlight(CircleShape, LockRose, scaleOnFocus = 1.12f, fillOnFocusAlpha = 0.24f)
+            ) {
                 Icon(
                     imageVector = if (channel.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = "Favorite",
@@ -714,6 +726,7 @@ private fun VodPosterCard(
         border = BorderStroke(1.dp, NavyBorder),
         modifier = Modifier
             .fillMaxWidth()
+            .tvFocusHighlight(RoundedCornerShape(16.dp), accentColor, scaleOnFocus = 1.04f, fillOnFocusAlpha = 0.10f)
             .testTag("vod_card_${item.streamId}")
     ) {
         Column {

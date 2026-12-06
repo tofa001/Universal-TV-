@@ -156,6 +156,7 @@ fun MultiScreenPlayerScreen(
                     onClick = onBack,
                     modifier = Modifier
                         .size(48.dp)
+                        .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                         .testTag("multi_screen_back_button")
                 ) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
@@ -187,6 +188,7 @@ fun MultiScreenPlayerScreen(
                     onClick = onOpenScreenRecord,
                     modifier = Modifier
                         .size(48.dp)
+                        .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                         .testTag("multi_screen_record_button")
                 ) {
                     Icon(
@@ -537,7 +539,9 @@ private fun QuadScreenPane(
                     )
                     IconButton(
                         onClick = onActivateAudio,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier
+                            .size(34.dp)
+                            .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.26f)
                     ) {
                         Icon(
                             imageVector = if (isAudioActive) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
@@ -548,7 +552,9 @@ private fun QuadScreenPane(
                     }
                     IconButton(
                         onClick = onPickChannel,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier
+                            .size(34.dp)
+                            .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.26f)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.SwapHoriz,
@@ -559,7 +565,9 @@ private fun QuadScreenPane(
                     }
                     IconButton(
                         onClick = { onFullscreen(channel) },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier
+                            .size(34.dp)
+                            .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.26f)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Fullscreen,
@@ -570,7 +578,9 @@ private fun QuadScreenPane(
                     }
                     IconButton(
                         onClick = onClearSlot,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier
+                            .size(34.dp)
+                            .tvFocusHighlight(CircleShape, LockRose, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.26f)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,

@@ -69,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -314,6 +315,7 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp)
+                                .tvFocusHighlight(RoundedCornerShape(14.dp), ElectricCyan, scaleOnFocus = 1.02f, fillOnFocusAlpha = 0.14f)
                                 .testTag("portrait_master_search_button")
                         ) {
                             Row(
@@ -483,6 +485,7 @@ private fun DashboardTopBar(
                         border = BorderStroke(1.dp, NavyBorder),
                         modifier = Modifier
                             .height(40.dp)
+                            .tvFocusHighlight(RoundedCornerShape(10.dp), ElectricCyan, scaleOnFocus = 1.05f, fillOnFocusAlpha = 0.16f)
                             .testTag("master_search_button")
                     ) {
                         Row(
@@ -515,7 +518,7 @@ private fun DashboardTopBar(
             // Right Action Icons (responsive overflow keeps logo & clock clear at every width)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(0.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (barWidth >= 700.dp) 4.dp else 0.dp)
             ) {
                 HeaderIconButton(
                     icon = Icons.Filled.GridView,
@@ -650,17 +653,25 @@ private fun HeaderIconButton(
     tint: Color = TextPrimary,
     onClick: () -> Unit
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     IconButton(
         onClick = onClick,
         modifier = Modifier
             .size(48.dp)
+            .onFocusChanged { isFocused = it.isFocused }
+            .tvFocusHighlight(
+                shape = CircleShape,
+                focusColor = ElectricCyan,
+                scaleOnFocus = 1.14f,
+                fillOnFocusAlpha = 0.30f
+            )
             .testTag(tag)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
+            tint = if (isFocused && tint != LockRose) Color.White else tint,
+            modifier = Modifier.size(23.dp)
         )
     }
 }
@@ -679,7 +690,7 @@ private fun LiveTvHeroCard(
         border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.35f)),
         shadowElevation = 8.dp,
         modifier = modifier
-            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
+            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan, scaleOnFocus = 1.035f, fillOnFocusAlpha = 0.10f)
             .testTag("live_tv_card")
     ) {
         val palette = LocalAppPalette.current
@@ -929,20 +940,25 @@ private fun FeaturedSpotlightCard(
     val currentItem = featuredItems.getOrNull(activeIndex)
 
     Surface(
+        onClick = {
+            if (activeSource == null || currentItem == null) {
+                onAddSourceClick()
+            } else {
+                onFeaturedClick(currentItem)
+            }
+        },
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, NavyBorder),
         color = NavySurface,
         shadowElevation = 8.dp,
         modifier = modifier
-            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan)
+            .tvFocusHighlight(RoundedCornerShape(18.dp), ElectricCyan, scaleOnFocus = 1.035f, fillOnFocusAlpha = 0.10f)
             .testTag("featured_spotlight_card")
     ) {
         if (activeSource == null || currentItem == null) {
             // Featured spotlight backdrop matching the reference screenshot + quick connect CTA
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { onAddSourceClick() }
+                modifier = Modifier.fillMaxSize()
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_card_featured),
@@ -1047,6 +1063,7 @@ private fun FeaturedSpotlightCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
+                            .tvFocusHighlight(RoundedCornerShape(12.dp), ElectricCyan, scaleOnFocus = 1.04f, fillOnFocusAlpha = 0.18f)
                             .testTag("home_add_source_button")
                     ) {
                         Text("Add Xtream / M3U", fontWeight = FontWeight.Bold)
@@ -1055,9 +1072,7 @@ private fun FeaturedSpotlightCard(
             }
         } else {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { onFeaturedClick(currentItem) }
+                modifier = Modifier.fillMaxSize()
             ) {
                 if (currentItem.logoUrl.isNotBlank()) {
                     AsyncImage(
@@ -1142,6 +1157,7 @@ private fun RefreshSquareButton(
         color = TextPrimary,
         modifier = Modifier
             .size(34.dp)
+            .tvFocusHighlight(RoundedCornerShape(8.dp), ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.22f)
             .testTag(tag)
     ) {
         Box(contentAlignment = Alignment.Center) {

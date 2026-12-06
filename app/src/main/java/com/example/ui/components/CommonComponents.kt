@@ -61,7 +61,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,12 +75,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -89,6 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.ProgramReminderEntity
@@ -118,24 +125,55 @@ import java.util.Locale
 fun Modifier.tvFocusHighlight(
     shape: Shape = RoundedCornerShape(18.dp),
     focusColor: Color? = null,
-    scaleOnFocus: Float = 1.03f
+    scaleOnFocus: Float = 1.04f,
+    fillOnFocusAlpha: Float = 0.10f
 ): Modifier = composed {
     val resolvedFocusColor = focusColor ?: ElectricCyan
     var isFocused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (isFocused) scaleOnFocus else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "tv_focus_scale"
     )
+    val focusAlpha by animateFloatAsState(
+        targetValue = if (isFocused) 1f else 0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "tv_focus_alpha"
+    )
     this
+        .zIndex(if (isFocused) 6f else 0f)
         .scale(scale)
         .onFocusChanged { isFocused = it.isFocused }
-        .then(
-            if (isFocused) {
-                Modifier.border(2.5.dp, resolvedFocusColor, shape)
-            } else {
-                Modifier
+        .drawWithContent {
+            drawContent()
+            if (focusAlpha > 0.01f) {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                if (fillOnFocusAlpha > 0f) {
+                    drawOutline(
+                        outline = outline,
+                        color = resolvedFocusColor.copy(alpha = fillOnFocusAlpha * focusAlpha)
+                    )
+                }
+                // Outer luminous halo
+                drawOutline(
+                    outline = outline,
+                    color = resolvedFocusColor.copy(alpha = 0.40f * focusAlpha),
+                    style = Stroke(width = 7.dp.toPx())
+                )
+                // Primary bold theme-accent border
+                drawOutline(
+                    outline = outline,
+                    color = resolvedFocusColor.copy(alpha = focusAlpha),
+                    style = Stroke(width = 3.5.dp.toPx())
+                )
+                // Crisp white inner rim for clear contrast on dark or bright cards
+                drawOutline(
+                    outline = outline,
+                    color = Color.White.copy(alpha = 0.90f * focusAlpha),
+                    style = Stroke(width = 1.5.dp.toPx())
+                )
             }
-        )
+        }
 }
 
 @Composable
@@ -1384,6 +1422,7 @@ fun ScreenRecordingDialog(
                                         onClick = { onPlayClip(clip) },
                                         modifier = Modifier
                                             .size(48.dp)
+                                            .tvFocusHighlight(CircleShape, LiveEmerald, scaleOnFocus = 1.12f, fillOnFocusAlpha = 0.25f)
                                             .testTag("play_clip_${clip.id}")
                                     ) {
                                         Icon(
@@ -1396,6 +1435,7 @@ fun ScreenRecordingDialog(
                                         onClick = { onDeleteClip(clip) },
                                         modifier = Modifier
                                             .size(48.dp)
+                                            .tvFocusHighlight(CircleShape, LockRose, scaleOnFocus = 1.12f, fillOnFocusAlpha = 0.25f)
                                             .testTag("delete_clip_${clip.id}")
                                     ) {
                                         Icon(

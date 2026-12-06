@@ -121,6 +121,7 @@ import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
 import com.example.data.local.EpgProgramEntity
+import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
@@ -782,7 +783,10 @@ fun VideoPlayerScreen(
                 ) {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.testTag("player_back_button")
+                        modifier = Modifier
+                            .size(48.dp)
+                            .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                            .testTag("player_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                     }
@@ -849,7 +853,12 @@ fun VideoPlayerScreen(
                         }
                     }
 
-                    IconButton(onClick = { onToggleFavorite(liveChannelRecord) }) {
+                    IconButton(
+                        onClick = { onToggleFavorite(liveChannelRecord) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                    ) {
                         Icon(
                             imageVector = if (liveChannelRecord.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                             contentDescription = "Favorite",
@@ -860,7 +869,10 @@ fun VideoPlayerScreen(
                     if (onOpenScreenRecord != null) {
                         IconButton(
                             onClick = onOpenScreenRecord,
-                            modifier = Modifier.testTag("player_screen_record_button")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                                .testTag("player_screen_record_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Videocam,
@@ -873,7 +885,10 @@ fun VideoPlayerScreen(
                     if (sourceChannels.isNotEmpty()) {
                         IconButton(
                             onClick = { openChannelOverlay() },
-                            modifier = Modifier.testTag("player_channel_list_button")
+                            modifier = Modifier
+                                .size(48.dp)
+                                .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
+                                .testTag("player_channel_list_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Channels", tint = ElectricCyan)
                         }
