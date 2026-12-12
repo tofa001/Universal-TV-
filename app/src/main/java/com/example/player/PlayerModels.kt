@@ -47,24 +47,24 @@ enum class PlayerBufferProfile(
     val backBufferDurationMs: Int
 ) {
     LIVE(
-        minBufferMs = 6_000,
-        maxBufferMs = 20_000,
-        bufferForPlaybackMs = 650,
-        bufferForPlaybackAfterRebufferMs = 1_500,
-        backBufferDurationMs = 4_000
+        minBufferMs = 3_000,
+        maxBufferMs = 15_000,
+        bufferForPlaybackMs = 200,
+        bufferForPlaybackAfterRebufferMs = 800,
+        backBufferDurationMs = 2_000
     ),
     VOD(
-        minBufferMs = 15_000,
-        maxBufferMs = 50_000,
-        bufferForPlaybackMs = 1_000,
-        bufferForPlaybackAfterRebufferMs = 2_500,
+        minBufferMs = 10_000,
+        maxBufferMs = 45_000,
+        bufferForPlaybackMs = 400,
+        bufferForPlaybackAfterRebufferMs = 1_500,
         backBufferDurationMs = 10_000
     ),
     QUAD(
-        minBufferMs = 4_000,
-        maxBufferMs = 12_000,
-        bufferForPlaybackMs = 500,
-        bufferForPlaybackAfterRebufferMs = 1_200,
+        minBufferMs = 2_500,
+        maxBufferMs = 10_000,
+        bufferForPlaybackMs = 250,
+        bufferForPlaybackAfterRebufferMs = 900,
         backBufferDurationMs = 0
     )
 }

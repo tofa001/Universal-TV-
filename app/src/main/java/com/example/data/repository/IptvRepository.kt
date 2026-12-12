@@ -26,7 +26,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
+import retrofit2.HttpException
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.io.InputStream
 
 data class SeriesDetailResult(
@@ -128,6 +130,11 @@ class IptvRepository(
         }
     }
 
+    suspend fun logoutActiveSource() {
+        val active = dao.getActiveSource() ?: return
+        dao.deleteSourceCompletely(active.id)
+    }
+
     suspend fun addXtreamAccount(
         profileName: String,
         serverUrl: String,
@@ -142,11 +149,27 @@ class IptvRepository(
             onProgress("Connecting & verifying Xtream account...")
 
             val api = NetworkClientFactory.createXtreamService(normalizedUrl)
-            val auth = api.authenticate(cleanUser, cleanPass)
+            val auth = try {
+                api.authenticate(cleanUser, cleanPass)
+            } catch (httpErr: HttpException) {
+                if (httpErr.code() == 401 || httpErr.code() == 403 || httpErr.code() == 404) {
+                    throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+                }
+                throw IllegalStateException("خطأ من الخادم (HTTP ${httpErr.code()}).")
+            } catch (_: IOException) {
+                throw IllegalStateException("تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.")
+            }
+
             val userInfo = auth.userInfo
-                ?: throw IllegalStateException("Server did not return Xtream user information.")
-            if (userInfo.username.isBlank()) {
-                throw IllegalStateException("Invalid Xtream Codes credentials.")
+                ?: throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+            if (userInfo.auth == "0" || userInfo.auth.equals("false", ignoreCase = true) || userInfo.username.isBlank()) {
+                throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+            }
+            if (userInfo.status.equals("Disabled", ignoreCase = true) ||
+                userInfo.status.equals("Banned", ignoreCase = true) ||
+                userInfo.status.equals("Expired", ignoreCase = true)
+            ) {
+                throw IllegalStateException("الحساب غير مفعل أو منتهي الصلاحية (${userInfo.status}).")
             }
 
             val expSec = userInfo.expDate.toLongOrNull()

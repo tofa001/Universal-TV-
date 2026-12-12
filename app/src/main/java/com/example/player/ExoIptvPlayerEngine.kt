@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
@@ -235,12 +236,17 @@ class ExoIptvPlayerEngine(
 
         val player = ensurePlayer(request.bufferProfile, request.headers)
         val mediaBuilder = MediaItem.Builder().setUri(request.url)
+        val lowerUrl = request.url.lowercase()
+        when {
+            lowerUrl.contains(".m3u8") -> mediaBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+            lowerUrl.contains(".mpd") -> mediaBuilder.setMimeType(MimeTypes.APPLICATION_MPD)
+        }
         if (request.isLive) {
             mediaBuilder.setLiveConfiguration(
                 MediaItem.LiveConfiguration.Builder()
-                    .setTargetOffsetMs(2_500L)
-                    .setMinOffsetMs(1_000L)
-                    .setMaxOffsetMs(8_000L)
+                    .setTargetOffsetMs(1_200L)
+                    .setMinOffsetMs(400L)
+                    .setMaxOffsetMs(6_000L)
                     .build()
             )
         }
@@ -361,9 +367,10 @@ class ExoIptvPlayerEngine(
             context = appContext,
             headers = headers
         )
-        val mediaSourceFactory = DefaultMediaSourceFactory(appContext)
-            .setDataSourceFactory(dataSourceFactory)
-            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(3))
+        val mediaSourceFactory = DefaultMediaSourceFactory(
+            dataSourceFactory,
+            PlaybackDataSourceFactory.createExtractorsFactory()
+        ).setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(3))
 
         val selector = DefaultTrackSelector(appContext).apply {
             parameters = buildUponParameters()

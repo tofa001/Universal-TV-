@@ -99,6 +99,7 @@ import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.ProgramReminderEntity
+import com.example.data.remote.NetworkClientFactory
 import com.example.recording.RecordedClip
 import com.example.recording.ScreenRecordingState
 import com.example.ui.theme.AppTheme
@@ -499,7 +500,7 @@ fun AddSourceDialog(
 
     // Xtream fields
     var xtreamName by remember { mutableStateOf("") }
-    var xtreamServer by remember { mutableStateOf("") }
+    var xtreamServer by remember { mutableStateOf(NetworkClientFactory.EMBEDDED_SERVER_HOST) }
     var xtreamUser by remember { mutableStateOf("") }
     var xtreamPass by remember { mutableStateOf("") }
 
@@ -816,7 +817,8 @@ fun AccountInfoDialog(
     movieCount: Int,
     seriesCount: Int,
     onDismiss: () -> Unit,
-    onSwitchSource: () -> Unit
+    onSwitchSource: () -> Unit,
+    onLogout: (() -> Unit)? = null
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -876,6 +878,22 @@ fun AccountInfoDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Manage Playlists & Accounts")
+                }
+                if (source != null && onLogout != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onLogout()
+                        },
+                        border = BorderStroke(1.dp, LockRose),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("account_logout_button")
+                    ) {
+                        Text("Sign Out • تسجيل الخروج", color = LockRose)
+                    }
                 }
             }
         }

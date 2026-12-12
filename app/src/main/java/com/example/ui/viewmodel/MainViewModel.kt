@@ -13,11 +13,14 @@ import com.example.data.local.PreferencesManager
 import com.example.data.local.ProgramReminderEntity
 import com.example.data.local.UniversalTvDatabase
 import com.example.data.local.UserSettings
+import com.example.data.remote.NetworkClientFactory
 import com.example.data.remote.XtreamEpisodeDto
 import com.example.data.remote.XtreamVodDetailInfo
 import com.example.data.repository.IptvRepository
 import com.example.data.repository.SeriesDetailResult
 import com.example.player.DecoderPreference
+import com.example.player.IjkIptvPlayerEngine
+import com.example.player.PlaybackDataSourceFactory
 import com.example.player.PlayerEngineMode
 import com.example.ui.theme.AppTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -75,10 +79,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val preferences = PreferencesManager(application)
     private val repository = IptvRepository(application, database.universalTvDao(), preferences)
 
+    init {
+        PlaybackDataSourceFactory.warmupAsync()
+        IjkIptvPlayerEngine.warmupAsync(application)
+    }
+
+    private val _isAuthResolved = MutableStateFlow(false)
+    val isAuthResolved: StateFlow<Boolean> = _isAuthResolved.asStateFlow()
+
     val sources: StateFlow<List<PlaylistSourceEntity>> = repository.sourcesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val activeSource: StateFlow<PlaylistSourceEntity?> = repository.activeSourceFlow
+        .onEach { _isAuthResolved.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val settings: StateFlow<UserSettings> = repository.settingsFlow
@@ -319,6 +332,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun loginWithEmbeddedHost(
+        username: String,
+        password: String,
+        onComplete: (Boolean) -> Unit = {}
+    ) {
+        addXtreamAccount(
+            profileName = "UNIVERSAL TV",
+            serverUrl = NetworkClientFactory.EMBEDDED_SERVER_HOST,
+            username = username,
+            password = password,
+            onComplete = onComplete
+        )
+    }
+
+    fun logoutActiveSource() {
+        viewModelScope.launch {
+            _currentPlayerRequest.value = null
+            _mediaDetailState.value = null
+            _unlockedSessionCategories.value = emptySet()
+            _syncState.value = SyncState.Idle
+            repository.logoutActiveSource()
+            _uiMessages.tryEmit("تم تسجيل الخروج بنجاح.")
+        }
     }
 
     fun addXtreamAccount(

@@ -15,11 +15,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -50,6 +53,7 @@ import com.example.player.PlayerEngineMode
 import com.example.recording.ScreenRecorderController
 import com.example.ui.components.AccountInfoDialog
 import com.example.ui.components.AddSourceDialog
+import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.FloatingRecordingPill
 import com.example.ui.components.MediaDetailDialog
 import com.example.ui.components.NotificationsDialog
@@ -59,6 +63,7 @@ import com.example.ui.screens.ChannelBrowserScreen
 import com.example.ui.screens.EpgGuideScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.IntroSplashOverlay
+import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.MasterSearchScreen
 import com.example.ui.screens.MultiScreenPlayerScreen
 import com.example.ui.screens.ParentalSettingsScreen
@@ -66,6 +71,7 @@ import com.example.ui.screens.PlaylistManagerScreen
 import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.screens.WatchlistHistoryScreen
 import com.example.ui.theme.AppTheme
+import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.UniversalTvTheme
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.SyncState
@@ -103,6 +109,7 @@ fun UniversalTvApp(
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val isAuthResolved by viewModel.isAuthResolved.collectAsStateWithLifecycle()
     val activeSource by viewModel.activeSource.collectAsStateWithLifecycle()
     val allSources by viewModel.sources.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -205,23 +212,45 @@ fun UniversalTvApp(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        NavHost(
-            navController = navController,
-            startDestination = Routes.DASHBOARD,
-            modifier = if (showIntro) {
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = introExitProgress.coerceIn(0f, 1f)
-                        alpha = p
-                        val s = 0.94f + (0.06f * p)
-                        scaleX = s
-                        scaleY = s
-                    }
-            } else {
-                Modifier.fillMaxSize()
+        val contentModifier = if (showIntro) {
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val p = introExitProgress.coerceIn(0f, 1f)
+                    alpha = p
+                    val s = 0.94f + (0.06f * p)
+                    scaleX = s
+                    scaleY = s
+                }
+        } else {
+            Modifier.fillMaxSize()
+        }
+
+        if (!isAuthResolved) {
+            BroadcastBackground(modifier = contentModifier) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = ElectricCyan)
+                }
             }
-        ) {
+        } else if (activeSource == null) {
+            Box(modifier = contentModifier) {
+                LoginScreen(
+                    isSyncing = syncState is SyncState.Syncing,
+                    syncMessage = (syncState as? SyncState.Syncing)?.message,
+                    syncError = (syncState as? SyncState.Error)?.message,
+                    onClearError = { viewModel.clearSyncBanner() },
+                    onOpenThemePicker = { showThemeDialog = true },
+                    onSubmitLogin = { username, password ->
+                        viewModel.loginWithEmbeddedHost(username, password)
+                    }
+                )
+            }
+        } else {
+            NavHost(
+                navController = navController,
+                startDestination = Routes.DASHBOARD,
+                modifier = contentModifier
+            ) {
             composable(Routes.DASHBOARD) {
                 HomeDashboardScreen(
                     activeSource = activeSource,
@@ -447,7 +476,11 @@ fun UniversalTvApp(
                 )
             }
 
-            composable(Routes.PLAYER) {
+            composable(
+                route = Routes.PLAYER,
+                enterTransition = { fadeIn(animationSpec = tween(100)) },
+                exitTransition = { fadeOut(animationSpec = tween(100)) }
+            ) {
                 val request = currentPlayerRequest
                 if (request == null) {
                     LaunchedEffect(Unit) { navController.popBackStack() }
@@ -495,6 +528,7 @@ fun UniversalTvApp(
                         onSavePosition = { id, pos -> viewModel.updateCurrentChannelPosition(id, pos) }
                     )
                 }
+            }
             }
         }
 
@@ -563,7 +597,8 @@ fun UniversalTvApp(
             movieCount = movieCount,
             seriesCount = seriesCount,
             onDismiss = { showAccountDialog = false },
-            onSwitchSource = { navController.navigate(Routes.PLAYLISTS) }
+            onSwitchSource = { navController.navigate(Routes.PLAYLISTS) },
+            onLogout = { viewModel.logoutActiveSource() }
         )
     }
 

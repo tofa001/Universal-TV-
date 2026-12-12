@@ -163,11 +163,16 @@ class IjkIptvPlayerEngine(
             return
         }
 
-        prepareJob = scope.launch {
-            val caPemPath = withContext(Dispatchers.IO) {
-                ensureSystemCaPemFile(appContext)
+        val fastCaPath = cachedCaPemPath
+        if (fastCaPath != null) {
+            startInternalPlayback(request, fastCaPath)
+        } else {
+            prepareJob = scope.launch {
+                val caPemPath = withContext(Dispatchers.IO) {
+                    ensureSystemCaPemFile(appContext)
+                }
+                startInternalPlayback(request, caPemPath)
             }
-            startInternalPlayback(request, caPemPath)
         }
     }
 
@@ -325,8 +330,8 @@ class IjkIptvPlayerEngine(
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "headers", extraHeaders)
         }
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "http-detect-range-support", 0L)
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 15_000_000L) // 15s in microseconds
-        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "fflags", "fastseek")
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "timeout", 10_000_000L) // 10s in microseconds
+        player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "flush_packets", 1L)
 
         // TLS verification with Android trusted system CA PEM when available; fallback if untrusted cert encountered
         if (!tlsFallbackAttempted && !caPemPath.isNullOrBlank()) {
@@ -336,17 +341,22 @@ class IjkIptvPlayerEngine(
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "tls_verify", 0L)
         }
 
-        // Live vs VOD buffering
+        // Fast-zap Live vs buffered VOD options
         if (request.isLive) {
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "infbuf", 1L)
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", 1L)
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", 3000L)
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 512L * 1024L)
-            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 1_500_000L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", 0L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", 1_500L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "fflags", "nobuffer")
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 128L * 1024L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 300_000L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzemaxduration", 300_000L)
         } else {
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "infbuf", 0L)
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "packet-buffering", 1L)
             player.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-buffer-size", 15L * 1024L * 1024L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "fflags", "fastseek")
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "probesize", 256L * 1024L)
+            player.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "analyzeduration", 500_000L)
         }
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_CODEC, "skip_loop_filter", 0L)
     }
@@ -621,32 +631,40 @@ class IjkIptvPlayerEngine(
     }
 
     private fun releaseInternalPlayer() {
-        ijkPlayer?.let { player ->
+        val player = ijkPlayer ?: return
+        ijkPlayer = null
+        runCatching {
+            player.setOnPreparedListener(null)
+            player.setOnVideoSizeChangedListener(null)
+            player.setOnInfoListener(null)
+            player.setOnTimedTextListener(null)
+            player.setOnCompletionListener(null)
+            player.setOnErrorListener(null)
+            player.setDisplay(null)
+            player.setSurface(null)
+        }
+        // Teardown native FFmpeg read loop off the main thread so zapping/exiting never freezes UI
+        ioReleaseScope.launch {
             runCatching {
-                player.setOnPreparedListener(null)
-                player.setOnVideoSizeChangedListener(null)
-                player.setOnInfoListener(null)
-                player.setOnTimedTextListener(null)
-                player.setOnCompletionListener(null)
-                player.setOnErrorListener(null)
-                player.setDisplay(null)
-                player.setSurface(null)
                 player.stop()
                 player.reset()
                 player.release()
             }
         }
-        ijkPlayer = null
     }
 
     companion object {
         private const val MAX_IJK_RETRIES = 2
+
+        private val ioReleaseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         @Volatile
         private var cachedIjkAvailable: Boolean? = null
 
         @Volatile
         private var cachedCaPemPath: String? = null
+
+        fun cachedAvailability(): Boolean? = cachedIjkAvailable
 
         fun isIjkAvailable(): Boolean {
             cachedIjkAvailable?.let { return it }
@@ -656,6 +674,14 @@ class IjkIptvPlayerEngine(
             }.getOrDefault(false)
             cachedIjkAvailable = ok
             return ok
+        }
+
+        fun warmupAsync(context: Context) {
+            val appCtx = context.applicationContext
+            ioReleaseScope.launch {
+                isIjkAvailable()
+                ensureSystemCaPemFile(appCtx)
+            }
         }
 
         private fun ensureSystemCaPemFile(context: Context): String? {

@@ -15,7 +15,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
 class AutoFailoverPlayerEngine(
@@ -27,8 +29,11 @@ class AutoFailoverPlayerEngine(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val ijkSupported = IjkIptvPlayerEngine.isIjkAvailable()
-    private val ffmpegSupported = PlaybackDataSourceFactory.isFfmpegAvailable()
+    @Volatile
+    private var ijkSupported = IjkIptvPlayerEngine.cachedAvailability()
+        ?: (initialEngineMode == PlayerEngineMode.IJK_PLAYER && IjkIptvPlayerEngine.isIjkAvailable())
+    @Volatile
+    private var ffmpegSupported = PlaybackDataSourceFactory.cachedFfmpegAvailability() ?: true
 
     private var currentMode: PlayerEngineMode = initialEngineMode
     private var currentDecoderPreference: DecoderPreference = initialDecoderPreference
@@ -54,6 +59,20 @@ class AutoFailoverPlayerEngine(
     override val state: StateFlow<PlayerEngineState> = _state.asStateFlow()
 
     init {
+        if (IjkIptvPlayerEngine.cachedAvailability() == null ||
+            PlaybackDataSourceFactory.cachedFfmpegAvailability() == null
+        ) {
+            scope.launch {
+                val (ijkOk, ffmpegOk) = withContext(Dispatchers.IO) {
+                    IjkIptvPlayerEngine.isIjkAvailable() to PlaybackDataSourceFactory.isFfmpegAvailable()
+                }
+                ijkSupported = ijkOk
+                ffmpegSupported = ffmpegOk
+                _state.update {
+                    it.copy(ijkAvailable = ijkOk, ffmpegAvailable = ffmpegOk)
+                }
+            }
+        }
         activateEngine(
             useIjk = (initialEngineMode == PlayerEngineMode.IJK_PLAYER && ijkSupported),
             isFailover = false

@@ -113,7 +113,8 @@ fun ChannelBrowserScreen(
     var pendingUnlockChannel by remember { mutableStateOf<ChannelEntity?>(null) }
 
     val nowMs = System.currentTimeMillis()
-    val currentEpgByChannel = remember(epgPrograms, nowMs) {
+    val nowMinuteBucket = nowMs / 60_000L
+    val currentEpgByChannel = remember(epgPrograms, nowMinuteBucket) {
         epgPrograms
             .filter { it.startEpochMs <= nowMs && it.endEpochMs >= nowMs }
             .associateBy { it.channelEpgId }

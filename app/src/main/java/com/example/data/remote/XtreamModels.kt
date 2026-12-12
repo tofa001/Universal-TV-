@@ -43,6 +43,7 @@ data class XtreamAuthResponse(
 
 data class XtreamUserInfo(
     @FlexibleString val username: String = "",
+    @FlexibleString val auth: String = "",
     @FlexibleString val status: String = "",
     @Json(name = "exp_date") @FlexibleString val expDate: String = "",
     @Json(name = "is_trial") @FlexibleString val isTrial: String = "0",

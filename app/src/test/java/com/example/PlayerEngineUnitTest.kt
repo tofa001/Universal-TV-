@@ -20,6 +20,7 @@ class PlayerEngineUnitTest {
 
     @Test
     fun bufferProfiles_differentiateLiveVodAndQuadAppropriately() {
+        assertTrue(PlayerBufferProfile.LIVE.bufferForPlaybackMs <= 250)
         assertTrue(PlayerBufferProfile.LIVE.bufferForPlaybackMs < PlayerBufferProfile.VOD.bufferForPlaybackMs)
         assertTrue(PlayerBufferProfile.VOD.maxBufferMs > PlayerBufferProfile.LIVE.maxBufferMs)
         assertTrue(PlayerBufferProfile.VOD.backBufferDurationMs > PlayerBufferProfile.LIVE.backBufferDurationMs)

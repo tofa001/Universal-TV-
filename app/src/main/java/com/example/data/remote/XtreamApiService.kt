@@ -95,6 +95,8 @@ interface XtreamApiService {
 
 object NetworkClientFactory {
 
+    const val EMBEDDED_SERVER_HOST = "http://sv.tirav.net:8080"
+
     val sharedOkHttpClient: OkHttpClient by lazy {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BASIC
