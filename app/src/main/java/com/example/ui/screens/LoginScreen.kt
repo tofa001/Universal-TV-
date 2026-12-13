@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Movie
@@ -77,7 +76,6 @@ import com.example.ui.components.UniversalTvLogo
 import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
-import com.example.ui.theme.LiveEmerald
 import com.example.ui.theme.LockRose
 import com.example.ui.theme.NavyBorder
 import com.example.ui.theme.NavySurface
@@ -253,7 +251,6 @@ private fun LoginBrandPanel(modifier: Modifier = Modifier) {
         ) {
             FeaturePill(icon = Icons.Filled.LiveTv, label = stringResource(R.string.login_pill_live), tint = ElectricCyan)
             FeaturePill(icon = Icons.Filled.Movie, label = stringResource(R.string.login_pill_vod), tint = SeriesAmber)
-            FeaturePill(icon = Icons.Filled.GridView, label = stringResource(R.string.login_pill_quad), tint = LiveEmerald)
             FeaturePill(icon = Icons.Filled.VerifiedUser, label = stringResource(R.string.login_pill_multi_engine), tint = ElectricCyan)
         }
     }

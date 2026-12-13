@@ -68,7 +68,6 @@
     <string name="login_hero_subtitle">Saisissez le nom d\'utilisateur et le mot de passe de votre abonnement pour accéder aux chaînes en direct, films et séries.</string>
     <string name="login_pill_live">TV en direct</string>
     <string name="login_pill_vod">Films &amp; Séries</string>
-    <string name="login_pill_quad">Multi-écran 4x</string>
     <string name="login_pill_multi_engine">Multi-moteur</string>
     <string name="login_card_title">Connexion</string>
     <string name="login_card_subtitle">Entrez vos identifiants pour lancer l\'application</string>
@@ -83,7 +82,6 @@
     <!-- Home Dashboard -->
     <string name="master_search">Recherche globale</string>
     <string name="portrait_search_prompt">Recherche — Chaînes, Films, Séries &amp; EPG</string>
-    <string name="multi_screen_title">Multi-vue 4 écrans</string>
     <string name="screen_recording_title">Enregistrement d\'écran</string>
     <string name="epg_guide">Guide EPG</string>
     <string name="notifications">Notifications</string>
@@ -185,22 +183,6 @@
     <string name="track_subtitle_numbered">Sous-titre %1$d</string>
     <string name="track_generic_numbered">Piste %1$d</string>
 
-    <!-- Multi-Screen Quad View -->
-    <string name="quad_audio_active_screen">Audio : Écran %1$d</string>
-    <string name="quad_no_live_channels">Aucune chaîne en direct chargée</string>
-    <string name="quad_no_live_desc">Connectez d\'abord une liste Xtream ou M3U pour regarder 4 chaînes simultanément.</string>
-    <string name="add_playlist_source">Ajouter une source</string>
-    <string name="quad_add_channel_slot">Écran %1$d • Ajouter chaîne</string>
-    <string name="quad_add_channel_desc">Ajouter une chaîne</string>
-    <string name="quad_audio_active_desc">Audio actif</string>
-    <string name="quad_unmute_screen_desc">Activer le son</string>
-    <string name="quad_change_channel_desc">Changer de chaîne</string>
-    <string name="quad_fullscreen_desc">Plein écran</string>
-    <string name="quad_clear_screen_desc">Vider l\'écran</string>
-    <string name="quad_select_channel_for_screen">Choisir une chaîne pour l\'écran %1$d</string>
-    <string name="all_channels_count">Toutes les chaînes (%1$d)</string>
-    <string name="quad_stream_unavailable">Flux indisponible</string>
-
     <!-- EPG Guide -->
     <string name="epg_tv_guide">Guide TV EPG</string>
     <string name="epg_programs_shift_summary">%1$d programmes • Décalage %2$dh</string>
@@ -245,7 +227,6 @@
     <string name="ffmpeg_decoder_unavail">Décodeur FFmpeg : Indisponible</string>
     <string name="ijk_engine_ready">Moteur IJK : Prêt (TLS 1.3 + 16KB)</string>
     <string name="ijk_engine_unavail">Moteur IJK : Indisponible</string>
-    <string name="quad_exo_locked_note">Le multi-écran 4x reste fixé sur Media3 ExoPlayer pour la stabilité.</string>
     <string name="stream_epg_preferences">Préférences Flux &amp; EPG</string>
     <string name="xtream_live_stream_format">Format de flux direct Xtream</string>
     <string name="epg_time_shift_hours">Décalage horaire EPG : %1$s h</string>

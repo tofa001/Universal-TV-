@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,7 +78,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -112,7 +110,6 @@ import com.example.ui.theme.DeepNavyBg
 import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.LiveEmerald
 import com.example.ui.theme.LocalAppPalette
-import com.example.ui.theme.LocalAppTheme
 import com.example.ui.theme.LockRose
 import com.example.ui.theme.MidnightBg
 import com.example.ui.theme.NavyBorder
@@ -187,64 +184,31 @@ fun BroadcastBackground(
     content: @Composable () -> Unit
 ) {
     val palette = LocalAppPalette.current
-    val currentTheme = LocalAppTheme.current
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        palette.bgRadialTop,
-                        palette.deepNavyBg,
-                        palette.midnightBg
-                    ),
-                    radius = 1600f
-                )
-            )
+            .background(palette.midnightBg)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = if (currentTheme == AppTheme.SPACIAL) 56.dp.toPx() else 48.dp.toPx()
-            var col = 0
-            var x = step / 2f
-            while (x < size.width) {
-                var row = 0
-                var y = step / 2f
-                while (y < size.height) {
-                    val jitterX = if (currentTheme == AppTheme.SPACIAL) (((col * 37 + row * 17) % 19) - 9).toFloat() else 0f
-                    val jitterY = if (currentTheme == AppTheme.SPACIAL) (((row * 29 + col * 13) % 19) - 9).toFloat() else 0f
-                    val radiusPx = when {
-                        currentTheme == AppTheme.SPACIAL && (col + row * 3) % 7 == 0 -> 2.1.dp.toPx()
-                        currentTheme == AppTheme.GOLDY && (col + row) % 5 == 0 -> 1.8.dp.toPx()
-                        currentTheme == AppTheme.ALGERIE && (col + row) % 6 == 0 -> 1.9.dp.toPx()
-                        else -> 1.2.dp.toPx()
-                    }
-                    val dotTint = when {
-                        currentTheme == AppTheme.ALGERIE && (col + row) % 9 == 0 -> palette.moviesCrimson.copy(alpha = 0.24f)
-                        else -> palette.bgDotColor
-                    }
-                    drawCircle(
-                        color = dotTint,
-                        radius = radiusPx,
-                        center = Offset(x + jitterX, y + jitterY)
+        Image(
+            painter = painterResource(id = R.drawable.bg_main_interface),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            palette.midnightBg.copy(alpha = 0.32f),
+                            Color.Black.copy(alpha = 0.12f),
+                            palette.midnightBg.copy(alpha = 0.36f)
+                        )
                     )
-                    row++
-                    y += step
-                }
-                col++
-                x += step
-            }
-            // Top-right atmospheric glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(palette.bgGlowAccent, Color.Transparent),
-                    center = Offset(size.width * 0.85f, size.height * 0.15f),
-                    radius = size.maxDimension * 0.48f
-                ),
-                radius = size.maxDimension * 0.48f,
-                center = Offset(size.width * 0.85f, size.height * 0.15f)
-            )
-        }
+                )
+        )
         content()
     }
 }

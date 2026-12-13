@@ -283,12 +283,6 @@ fun ParentalSettingsScreen(
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = stringResource(R.string.quad_exo_locked_note),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextMuted
-                            )
                         }
                     }
                 }

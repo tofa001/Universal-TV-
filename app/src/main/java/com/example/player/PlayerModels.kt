@@ -92,13 +92,6 @@ enum class PlayerBufferProfile(
         bufferForPlaybackMs = 400,
         bufferForPlaybackAfterRebufferMs = 1_500,
         backBufferDurationMs = 10_000
-    ),
-    QUAD(
-        minBufferMs = 2_500,
-        maxBufferMs = 10_000,
-        bufferForPlaybackMs = 250,
-        bufferForPlaybackAfterRebufferMs = 900,
-        backBufferDurationMs = 0
     )
 }
 

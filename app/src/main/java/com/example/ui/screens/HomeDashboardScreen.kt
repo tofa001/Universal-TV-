@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EventNote
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MoreVert
@@ -132,7 +131,6 @@ fun HomeDashboardScreen(
     onOpenSeries: () -> Unit,
     onRefreshType: (String) -> Unit,
     onOpenMasterSearch: () -> Unit,
-    onOpenMultiScreen: () -> Unit,
     onOpenScreenRecord: () -> Unit,
     onOpenEpgGuide: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -171,7 +169,6 @@ fun HomeDashboardScreen(
                     timeStr = timeStr,
                     dateStr = dateStr,
                     onOpenMasterSearch = onOpenMasterSearch,
-                    onOpenMultiScreen = onOpenMultiScreen,
                     onOpenScreenRecord = onOpenScreenRecord,
                     onOpenEpgGuide = onOpenEpgGuide,
                     onOpenNotifications = onOpenNotifications,
@@ -441,7 +438,6 @@ private fun DashboardTopBar(
     timeStr: String,
     dateStr: String,
     onOpenMasterSearch: () -> Unit,
-    onOpenMultiScreen: () -> Unit,
     onOpenScreenRecord: () -> Unit,
     onOpenEpgGuide: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -533,13 +529,6 @@ private fun DashboardTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (barWidth >= 700.dp) 4.dp else 0.dp)
             ) {
-                HeaderIconButton(
-                    icon = Icons.Filled.GridView,
-                    contentDescription = stringResource(R.string.multi_screen_title),
-                    tag = "multi_screen_button",
-                    tint = ElectricCyan,
-                    onClick = onOpenMultiScreen
-                )
                 HeaderIconButton(
                     icon = Icons.Filled.Videocam,
                     contentDescription = stringResource(R.string.screen_recording_title),

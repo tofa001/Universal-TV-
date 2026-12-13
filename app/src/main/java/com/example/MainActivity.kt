@@ -65,7 +65,6 @@ import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.IntroSplashOverlay
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.MasterSearchScreen
-import com.example.ui.screens.MultiScreenPlayerScreen
 import com.example.ui.screens.ParentalSettingsScreen
 import com.example.ui.screens.PlaylistManagerScreen
 import com.example.ui.screens.VideoPlayerScreen
@@ -86,7 +85,6 @@ private object Routes {
     const val SETTINGS = "settings"
     const val PLAYLISTS = "playlists"
     const val HISTORY = "history"
-    const val MULTI_SCREEN = "multi_screen"
     const val PLAYER = "player"
 
     fun browser(type: String) = "browser/$type"
@@ -278,7 +276,6 @@ fun UniversalTvApp(
                     onOpenSeries = { navController.navigate(Routes.browser(ContentType.SERIES)) },
                     onRefreshType = { viewModel.refreshContentType(it) },
                     onOpenMasterSearch = { navController.navigate(Routes.SEARCH) },
-                    onOpenMultiScreen = { navController.navigate(Routes.MULTI_SCREEN) },
                     onOpenScreenRecord = { showScreenRecordDialog = true },
                     onOpenEpgGuide = { navController.navigate(Routes.EPG) },
                     onOpenNotifications = { showNotificationsDialog = true },
@@ -438,41 +435,6 @@ fun UniversalTvApp(
                     },
                     onToggleFavorite = { viewModel.toggleFavorite(it) },
                     onDeleteReminder = { viewModel.deleteReminder(it) }
-                )
-            }
-
-            composable(Routes.MULTI_SCREEN) {
-                val liveBrowserState by remember {
-                    viewModel.browserStateFor(ContentType.LIVE)
-                }.collectAsStateWithLifecycle()
-
-                val unlockedLiveCategories = remember(liveBrowserState.categories, settings, unlockedCategories) {
-                    liveBrowserState.categories.filter { !viewModel.isCategoryLocked(it, settings) }
-                }
-                val lockedLiveIds = remember(liveBrowserState.categories, settings, unlockedCategories) {
-                    liveBrowserState.categories
-                        .filter { viewModel.isCategoryLocked(it, settings) }
-                        .map { it.categoryId }
-                        .toHashSet()
-                }
-                val unlockedLiveChannels = remember(liveBrowserState.channels, lockedLiveIds) {
-                    liveBrowserState.channels.filter { !lockedLiveIds.contains(it.categoryId) }
-                }
-
-                MultiScreenPlayerScreen(
-                    categories = unlockedLiveCategories,
-                    liveChannels = unlockedLiveChannels,
-                    isRecording = recordingState.isRecording,
-                    onBack = { navController.popBackStack() },
-                    onOpenFullscreen = { ch, queue ->
-                        viewModel.launchPlayer(ch, queue)
-                        navController.navigate(Routes.PLAYER)
-                    },
-                    onOpenScreenRecord = { showScreenRecordDialog = true },
-                    onOpenAddSource = {
-                        viewModel.clearSyncBanner()
-                        showAddSourceDialog = true
-                    }
                 )
             }
 

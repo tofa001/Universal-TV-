@@ -68,7 +68,6 @@
     <string name="login_hero_subtitle">Enter your subscription username and password to access Live TV channels, Movies, and Series.</string>
     <string name="login_pill_live">Live TV</string>
     <string name="login_pill_vod">VOD &amp; Series</string>
-    <string name="login_pill_quad">Quad Screen</string>
     <string name="login_pill_multi_engine">Multi-Engine</string>
     <string name="login_card_title">Sign In</string>
     <string name="login_card_subtitle">Enter your username and password to launch the app</string>
@@ -83,7 +82,6 @@
     <!-- Home Dashboard -->
     <string name="master_search">Master Search</string>
     <string name="portrait_search_prompt">Master Search — Channels, Movies, Series &amp; EPG</string>
-    <string name="multi_screen_title">4-Screen Multi-View</string>
     <string name="screen_recording_title">Screen Recording</string>
     <string name="epg_guide">EPG Guide</string>
     <string name="notifications">Notifications</string>
@@ -185,22 +183,6 @@
     <string name="track_subtitle_numbered">Subtitle %1$d</string>
     <string name="track_generic_numbered">Track %1$d</string>
 
-    <!-- Multi-Screen Quad View -->
-    <string name="quad_audio_active_screen">Audio: Screen %1$d</string>
-    <string name="quad_no_live_channels">No Live Channels Loaded</string>
-    <string name="quad_no_live_desc">Connect an Xtream or M3U playlist first to watch 4 channels at once.</string>
-    <string name="add_playlist_source">Add Playlist Source</string>
-    <string name="quad_add_channel_slot">Screen %1$d • Add Channel</string>
-    <string name="quad_add_channel_desc">Add Channel</string>
-    <string name="quad_audio_active_desc">Audio Active</string>
-    <string name="quad_unmute_screen_desc">Unmute Screen</string>
-    <string name="quad_change_channel_desc">Change Channel</string>
-    <string name="quad_fullscreen_desc">Fullscreen</string>
-    <string name="quad_clear_screen_desc">Clear Screen</string>
-    <string name="quad_select_channel_for_screen">Select Channel for Screen %1$d</string>
-    <string name="all_channels_count">All Channels (%1$d)</string>
-    <string name="quad_stream_unavailable">Stream unavailable</string>
-
     <!-- EPG Guide -->
     <string name="epg_tv_guide">EPG TV Guide</string>
     <string name="epg_programs_shift_summary">%1$d programs • Shift %2$dh</string>
@@ -245,7 +227,6 @@
     <string name="ffmpeg_decoder_unavail">FFmpeg Decoder: Unavailable</string>
     <string name="ijk_engine_ready">IJK Engine: Ready (TLS 1.3 + 16KB)</string>
     <string name="ijk_engine_unavail">IJK Engine: Unavailable</string>
-    <string name="quad_exo_locked_note">Quad Multi-Screen stays locked on Media3 ExoPlayer for stability.</string>
     <string name="stream_epg_preferences">Stream &amp; EPG Preferences</string>
     <string name="xtream_live_stream_format">Xtream Live Stream Format</string>
     <string name="epg_time_shift_hours">EPG Time Shift: %1$s hours</string>
