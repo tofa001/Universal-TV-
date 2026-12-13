@@ -67,6 +67,11 @@ class ExoIptvPlayerEngine(
     private var currentRetryCount = 0
     private var decoderFallbackAttempted = false
     private var volumeLevel = 1f
+    private var activeLoadSessionId: Long = 0L
+
+    private val bufferingController = BufferingStateController(scope = scope) { visible ->
+        _state.update { it.copy(isBuffering = visible) }
+    }
 
     // Group index -> TrackGroup mapping for accurate TrackSelectionOverride
     private var audioTrackGroups: Map<Int, TrackGroup> = emptyMap()
@@ -75,31 +80,50 @@ class ExoIptvPlayerEngine(
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
             val player = exoPlayer ?: return
-            if (playbackState == Player.STATE_READY) {
-                currentRetryCount = 0
-                _state.update {
-                    it.copy(
-                        isBuffering = false,
-                        isRetrying = false,
-                        retryAttempt = 0,
-                        errorMessage = null,
-                        errorCategory = StreamErrorCategory.NONE,
-                        durationMs = player.duration.coerceAtLeast(0L),
-                        positionMs = player.currentPosition.coerceAtLeast(0L),
-                        bufferedPositionMs = player.bufferedPosition.coerceAtLeast(0L)
-                    )
+            val session = activeLoadSessionId
+            when (playbackState) {
+                Player.STATE_READY -> {
+                    currentRetryCount = 0
+                    bufferingController.onPlaybackReady(session)
+                    _state.update {
+                        it.copy(
+                            isBuffering = false,
+                            isRetrying = false,
+                            retryAttempt = 0,
+                            errorMessage = null,
+                            errorCategory = StreamErrorCategory.NONE,
+                            durationMs = player.duration.coerceAtLeast(0L),
+                            positionMs = player.currentPosition.coerceAtLeast(0L),
+                            bufferedPositionMs = player.bufferedPosition.coerceAtLeast(0L)
+                        )
+                    }
                 }
-            } else {
-                _state.update {
-                    it.copy(
-                        isBuffering = playbackState == Player.STATE_BUFFERING
-                    )
+                Player.STATE_BUFFERING -> {
+                    if (player.playWhenReady) {
+                        bufferingController.onBufferingStarted(session)
+                    }
+                }
+                Player.STATE_IDLE,
+                Player.STATE_ENDED -> {
+                    bufferingController.stopAndClear(invalidateSession = false)
                 }
             }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _state.update { it.copy(isPlaying = isPlaying) }
+            _state.update {
+                it.copy(
+                    isPlaying = isPlaying,
+                    isRetrying = if (isPlaying) false else it.isRetrying
+                )
+            }
+            if (isPlaying) {
+                bufferingController.onPlaybackReady(activeLoadSessionId)
+            }
+        }
+
+        override fun onRenderedFirstFrame() {
+            bufferingController.onPlaybackReady(activeLoadSessionId)
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -177,6 +201,7 @@ class ExoIptvPlayerEngine(
     override fun createVideoView(context: Context): View {
         val view = PlayerView(context).apply {
             useController = false
+            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
             isFocusable = false
             isFocusableInTouchMode = false
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
@@ -206,10 +231,12 @@ class ExoIptvPlayerEngine(
             decoderFallbackAttempted = false
         }
 
+        activeLoadSessionId = bufferingController.startSession(initialBuffering = request.url.isNotBlank())
+
         _state.update {
             it.copy(
                 errorMessage = null,
-                isBuffering = true,
+                isBuffering = false,
                 isRetrying = false,
                 retryAttempt = currentRetryCount,
                 errorCategory = StreamErrorCategory.NONE,
@@ -225,6 +252,7 @@ class ExoIptvPlayerEngine(
         }
 
         if (request.url.isBlank()) {
+            bufferingController.stopAndClear(invalidateSession = true)
             _state.update {
                 it.copy(
                     isBuffering = false,
@@ -264,6 +292,7 @@ class ExoIptvPlayerEngine(
 
     override fun pause() {
         exoPlayer?.pause()
+        bufferingController.stopAndClear(invalidateSession = false)
     }
 
     override fun togglePlayPause() {
@@ -334,9 +363,16 @@ class ExoIptvPlayerEngine(
 
     override fun pollProgress() {
         val player = exoPlayer ?: return
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        val activelyPlaying = player.isPlaying || player.playbackState == Player.STATE_READY
+        bufferingController.onPlaybackProgress(
+            isActuallyPlaying = activelyPlaying,
+            currentPositionMs = pos,
+            sessionId = activeLoadSessionId
+        )
         _state.update {
             it.copy(
-                positionMs = player.currentPosition.coerceAtLeast(0L),
+                positionMs = pos,
                 durationMs = player.duration.coerceAtLeast(0L),
                 bufferedPositionMs = player.bufferedPosition.coerceAtLeast(0L),
                 isPlaying = player.isPlaying
@@ -345,6 +381,7 @@ class ExoIptvPlayerEngine(
     }
 
     override fun release() {
+        bufferingController.stopAndClear(invalidateSession = true)
         retryJob?.cancel()
         scope.cancel()
         releaseInternalPlayer()
@@ -443,7 +480,6 @@ class ExoIptvPlayerEngine(
             _state.update {
                 it.copy(
                     decoderPreference = DecoderPreference.FFMPEG_PREFER,
-                    isBuffering = true,
                     isRetrying = true,
                     errorMessage = null
                 )
@@ -458,14 +494,16 @@ class ExoIptvPlayerEngine(
         if (classified.isRetryable && currentRetryCount < MAX_AUTO_RETRIES && req != null) {
             currentRetryCount++
             val attempt = currentRetryCount
+            val expectedSession = activeLoadSessionId
             val delayMs = when (attempt) {
                 1 -> 1_200L
                 2 -> 2_500L
                 else -> 4_500L
             }
+            bufferingController.stopAndClear(invalidateSession = false)
             _state.update {
                 it.copy(
-                    isBuffering = true,
+                    isBuffering = false,
                     isRetrying = true,
                     retryAttempt = attempt,
                     errorMessage = null
@@ -474,6 +512,7 @@ class ExoIptvPlayerEngine(
             retryJob?.cancel()
             retryJob = scope.launch {
                 delay(delayMs)
+                if (expectedSession != activeLoadSessionId) return@launch
                 val resumePos = if (!req.isLive) {
                     (exoPlayer?.currentPosition ?: 0L).coerceAtLeast(req.startPositionMs)
                 } else 0L
@@ -482,6 +521,7 @@ class ExoIptvPlayerEngine(
             return
         }
 
+        bufferingController.stopAndClear(invalidateSession = true)
         _state.update {
             it.copy(
                 isBuffering = false,

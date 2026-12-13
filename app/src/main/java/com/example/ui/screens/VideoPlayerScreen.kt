@@ -250,8 +250,8 @@ fun VideoPlayerScreen(
         }
     }
 
-    // Load stream through unified IptvPlayerEngine whenever streamUrl or reloadTrigger changes
-    LaunchedEffect(streamUrl, isLive, reloadTrigger) {
+    // Load stream through unified IptvPlayerEngine whenever channel/streamUrl or reloadTrigger changes
+    LaunchedEffect(channel.id, streamUrl, isLive, reloadTrigger) {
         val profile = if (isLive) PlayerBufferProfile.LIVE else PlayerBufferProfile.VOD
         playerEngine.load(
             PlayerMediaRequest(
@@ -540,8 +540,8 @@ fun VideoPlayerScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Buffering & Auto-Retry Indicator
-        if ((isBuffering || engineState.isRetrying) && playerError == null) {
+        // Buffering & Auto-Retry Indicator (debounced in engine; never displayed when playing or errored)
+        if ((isBuffering || (engineState.isRetrying && !isPlaying)) && playerError == null) {
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally

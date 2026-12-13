@@ -231,6 +231,7 @@ class AutoFailoverPlayerEngine(
 
         stateCollectionJob = scope.launch {
             engine.state.collect { innerState ->
+                if (engine !== activeEngine) return@collect
                 val hasError = !innerState.errorMessage.isNullOrBlank()
                 if (hasError &&
                     !useIjk &&

@@ -71,10 +71,16 @@ class IjkIptvPlayerEngine(
     private var currentDecoderPreference: DecoderPreference = initialDecoderPreference
     private var retryJob: Job? = null
     private var prepareJob: Job? = null
+    private var bufferingVerifyJob: Job? = null
     private var currentRetryCount = 0
     private var tlsFallbackAttempted = false
     private var volumeLevel = 1f
     private var pendingSeekMs = 0L
+    private var activeLoadSessionId: Long = 0L
+
+    private val bufferingController = BufferingStateController(scope = scope) { visible ->
+        _state.update { it.copy(isBuffering = visible) }
+    }
 
     private val surfaceCallback = object : SurfaceHolder.Callback {
         override fun surfaceCreated(holder: SurfaceHolder) {
@@ -113,6 +119,7 @@ class IjkIptvPlayerEngine(
     override fun load(request: PlayerMediaRequest) {
         retryJob?.cancel()
         prepareJob?.cancel()
+        bufferingVerifyJob?.cancel()
 
         val isNewStream = currentRequest?.url != request.url
         currentRequest = request
@@ -122,11 +129,16 @@ class IjkIptvPlayerEngine(
         }
         pendingSeekMs = if (!request.isLive && request.startPositionMs > 5_000L) request.startPositionMs else 0L
 
+        val loadSessionId = bufferingController.startSession(
+            initialBuffering = nativeReady && request.url.isNotBlank()
+        )
+        activeLoadSessionId = loadSessionId
+
         _state.update {
             it.copy(
                 errorMessage = null,
                 errorCategory = StreamErrorCategory.NONE,
-                isBuffering = true,
+                isBuffering = false,
                 isRetrying = false,
                 retryAttempt = currentRetryCount,
                 videoWidth = if (isNewStream) 0 else it.videoWidth,
@@ -142,6 +154,7 @@ class IjkIptvPlayerEngine(
         videoContainer?.updateSubtitleText("")
 
         if (!nativeReady) {
+            bufferingController.stopAndClear(invalidateSession = true)
             _state.update {
                 it.copy(
                     isBuffering = false,
@@ -153,6 +166,7 @@ class IjkIptvPlayerEngine(
         }
 
         if (request.url.isBlank()) {
+            bufferingController.stopAndClear(invalidateSession = true)
             _state.update {
                 it.copy(
                     isBuffering = false,
@@ -165,23 +179,30 @@ class IjkIptvPlayerEngine(
 
         val fastCaPath = cachedCaPemPath
         if (fastCaPath != null) {
-            startInternalPlayback(request, fastCaPath)
+            startInternalPlayback(request, fastCaPath, loadSessionId)
         } else {
             prepareJob = scope.launch {
                 val caPemPath = withContext(Dispatchers.IO) {
                     ensureSystemCaPemFile(appContext)
                 }
-                startInternalPlayback(request, caPemPath)
+                if (loadSessionId != activeLoadSessionId) return@launch
+                startInternalPlayback(request, caPemPath, loadSessionId)
             }
         }
     }
 
-    private fun startInternalPlayback(request: PlayerMediaRequest, caPemPath: String?) {
+    private fun startInternalPlayback(
+        request: PlayerMediaRequest,
+        caPemPath: String?,
+        playbackSessionId: Long
+    ) {
+        if (playbackSessionId != activeLoadSessionId) return
         releaseInternalPlayer()
 
         val player = runCatching {
             IjkMediaPlayer()
         }.getOrElse { err ->
+            bufferingController.stopAndClear(invalidateSession = true)
             _state.update {
                 it.copy(
                     isBuffering = false,
@@ -195,8 +216,12 @@ class IjkIptvPlayerEngine(
         configureIjkOptions(player, request, caPemPath)
 
         player.setOnPreparedListener { mp ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnPreparedListener
             val ijk = mp as? IjkMediaPlayer
             currentRetryCount = 0
+            bufferingVerifyJob?.cancel()
+            bufferingController.onPlaybackReady(playbackSessionId)
+
             if (pendingSeekMs > 5_000L && !request.isLive) {
                 runCatching { mp.seekTo(pendingSeekMs) }
                 pendingSeekMs = 0L
@@ -236,6 +261,7 @@ class IjkIptvPlayerEngine(
         }
 
         player.setOnVideoSizeChangedListener { mp, width, height, sarNum, sarDen ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnVideoSizeChangedListener
             val w = width.coerceAtLeast(0)
             val h = height.coerceAtLeast(0)
             videoContainer?.updateVideoSize(w, h, sarNum, sarDen)
@@ -247,32 +273,59 @@ class IjkIptvPlayerEngine(
             }
         }
 
-        player.setOnInfoListener { _, what, _ ->
+        player.setOnInfoListener { mp, what, _ ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnInfoListener false
             when (what) {
                 IMediaPlayer.MEDIA_INFO_BUFFERING_START -> {
-                    _state.update { it.copy(isBuffering = true) }
+                    val startPos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+                    bufferingController.onBufferingStarted(playbackSessionId)
+                    // Verify before the 700ms reveal threshold whether IJK's media clock is still advancing
+                    // (live TS/M3U8 streams often fire MEDIA_INFO_BUFFERING_START while audio/video keep playing).
+                    bufferingVerifyJob?.cancel()
+                    bufferingVerifyJob = scope.launch {
+                        delay(280L)
+                        if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@launch
+                        val midPos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+                        if (midPos > startPos + 40L) {
+                            bufferingController.onPlaybackReady(playbackSessionId)
+                            return@launch
+                        }
+                        delay(280L)
+                        if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@launch
+                        val latePos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+                        if (latePos > startPos + 60L) {
+                            bufferingController.onPlaybackReady(playbackSessionId)
+                        }
+                    }
                     true
                 }
                 IMediaPlayer.MEDIA_INFO_BUFFERING_END,
                 IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START,
                 IMediaPlayer.MEDIA_INFO_AUDIO_RENDERING_START -> {
-                    _state.update { it.copy(isBuffering = false, isPlaying = player.isPlaying) }
+                    bufferingVerifyJob?.cancel()
+                    bufferingController.onPlaybackReady(playbackSessionId)
+                    _state.update { it.copy(isPlaying = player.isPlaying) }
                     true
                 }
                 else -> false
             }
         }
 
-        player.setOnTimedTextListener { _, text ->
+        player.setOnTimedTextListener { mp, text ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnTimedTextListener
             videoContainer?.updateSubtitleText(text?.text.orEmpty())
         }
 
-        player.setOnCompletionListener {
+        player.setOnCompletionListener { mp ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnCompletionListener
+            bufferingVerifyJob?.cancel()
+            bufferingController.stopAndClear(invalidateSession = false)
             _state.update { it.copy(isPlaying = false, isBuffering = false) }
         }
 
-        player.setOnErrorListener { _, what, extra ->
-            handleIjkError(what, extra)
+        player.setOnErrorListener { mp, what, extra ->
+            if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@setOnErrorListener true
+            handleIjkError(what, extra, playbackSessionId)
             true
         }
 
@@ -291,6 +344,7 @@ class IjkIptvPlayerEngine(
             }
             player.prepareAsync()
         }.onFailure { err ->
+            bufferingController.stopAndClear(invalidateSession = true)
             _state.update {
                 it.copy(
                     isBuffering = false,
@@ -361,7 +415,9 @@ class IjkIptvPlayerEngine(
         player.setOption(IjkMediaPlayer.OPT_CATEGORY_CODEC, "skip_loop_filter", 0L)
     }
 
-    private fun handleIjkError(what: Int, extra: Int) {
+    private fun handleIjkError(what: Int, extra: Int, playbackSessionId: Long) {
+        if (playbackSessionId != activeLoadSessionId) return
+        bufferingVerifyJob?.cancel()
         val req = currentRequest
         val isHttps = req?.url?.startsWith("https://", ignoreCase = true) == true
 
@@ -370,10 +426,11 @@ class IjkIptvPlayerEngine(
             (what == IMediaPlayer.MEDIA_ERROR_IO || what == IMediaPlayer.MEDIA_ERROR_UNKNOWN)
         ) {
             tlsFallbackAttempted = true
-            _state.update { it.copy(isBuffering = true, isRetrying = true, errorMessage = null) }
+            _state.update { it.copy(isRetrying = true, errorMessage = null) }
             prepareJob?.cancel()
             prepareJob = scope.launch {
-                startInternalPlayback(req, caPemPath = null)
+                if (playbackSessionId != activeLoadSessionId) return@launch
+                startInternalPlayback(req, caPemPath = null, playbackSessionId = playbackSessionId)
             }
             return
         }
@@ -407,9 +464,10 @@ class IjkIptvPlayerEngine(
             currentRetryCount++
             val attempt = currentRetryCount
             val delayMs = if (attempt == 1) 1_500L else 3_000L
+            bufferingController.stopAndClear(invalidateSession = false)
             _state.update {
                 it.copy(
-                    isBuffering = true,
+                    isBuffering = false,
                     isRetrying = true,
                     retryAttempt = attempt,
                     errorMessage = null,
@@ -420,11 +478,13 @@ class IjkIptvPlayerEngine(
             retryJob?.cancel()
             retryJob = scope.launch {
                 delay(delayMs)
+                if (playbackSessionId != activeLoadSessionId) return@launch
                 load(req.copy(startPositionMs = resumePos))
             }
             return
         }
 
+        bufferingController.stopAndClear(invalidateSession = true)
         _state.update {
             it.copy(
                 isPlaying = false,
@@ -538,6 +598,8 @@ class IjkIptvPlayerEngine(
     override fun pause() {
         ijkPlayer?.let {
             runCatching { it.pause() }
+            bufferingVerifyJob?.cancel()
+            bufferingController.stopAndClear(invalidateSession = false)
             _state.update { s -> s.copy(isPlaying = false) }
         }
     }
@@ -610,9 +672,17 @@ class IjkIptvPlayerEngine(
         val player = ijkPlayer ?: return
         val isLive = currentRequest?.isLive == true
         runCatching {
+            val pos = player.currentPosition.coerceAtLeast(0L)
+            // Use genuine media-clock advancement rather than IJK's unreliable isPlaying boolean
+            // so stuck MEDIA_INFO_BUFFERING_START events clear automatically when playback runs.
+            bufferingController.onPlaybackProgress(
+                isActuallyPlaying = false,
+                currentPositionMs = pos,
+                sessionId = activeLoadSessionId
+            )
             _state.update {
                 it.copy(
-                    positionMs = player.currentPosition.coerceAtLeast(0L),
+                    positionMs = pos,
                     durationMs = if (isLive) 0L else player.duration.coerceAtLeast(0L),
                     isPlaying = player.isPlaying
                 )
@@ -621,6 +691,8 @@ class IjkIptvPlayerEngine(
     }
 
     override fun release() {
+        bufferingVerifyJob?.cancel()
+        bufferingController.stopAndClear(invalidateSession = true)
         retryJob?.cancel()
         prepareJob?.cancel()
         scope.cancel()

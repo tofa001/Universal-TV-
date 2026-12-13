@@ -69,6 +69,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -76,9 +77,11 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.ui.PlayerView
 import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
+import com.example.player.BufferingStateController
 import com.example.player.DecoderPreference
 import com.example.player.PlaybackDataSourceFactory
 import com.example.player.PlayerBufferProfile
@@ -94,6 +97,18 @@ import com.example.ui.theme.NavySurfaceElevated
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 @Composable
 fun MultiScreenPlayerScreen(
@@ -326,6 +341,189 @@ fun MultiScreenPlayerScreen(
     }
 }
 
+private data class QuadSlotUiState(
+    val channelId: String? = null,
+    val isBuffering: Boolean = false,
+    val errorMessage: String? = null
+)
+
+@OptIn(UnstableApi::class)
+private class QuadSlotPlayerController(
+    context: android.content.Context
+) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var activeChannelId: String? = null
+    private var activeStreamUrl: String = ""
+    private var activeSessionId: Long = 0L
+    private var retryCount: Int = 0
+    private var progressWatchdogJob: Job? = null
+
+    private val _uiState = MutableStateFlow(QuadSlotUiState())
+    val uiState: StateFlow<QuadSlotUiState> = _uiState.asStateFlow()
+
+    private val bufferingController = BufferingStateController(scope = scope) { visible ->
+        val expectedChannelId = activeChannelId
+        _uiState.update {
+            it.copy(isBuffering = visible && expectedChannelId != null && it.errorMessage == null)
+        }
+    }
+
+    val exoPlayer: ExoPlayer = run {
+        val dataSourceFactory = PlaybackDataSourceFactory.createDataSourceFactory(appContext)
+        val loadControl = PlaybackDataSourceFactory.createLoadControl(PlayerBufferProfile.QUAD)
+        val renderersFactory = PlaybackDataSourceFactory.createRenderersFactory(
+            context = appContext,
+            preference = DecoderPreference.HARDWARE_FIRST
+        )
+
+        ExoPlayer.Builder(appContext, renderersFactory)
+            .setMediaSourceFactory(
+                DefaultMediaSourceFactory(appContext)
+                    .setDataSourceFactory(dataSourceFactory)
+                    .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2))
+            )
+            .setLoadControl(loadControl)
+            .build()
+            .apply {
+                playWhenReady = true
+            }
+    }
+
+    private val listener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val session = activeSessionId
+            when (playbackState) {
+                Player.STATE_READY -> {
+                    retryCount = 0
+                    bufferingController.onPlaybackReady(session)
+                    _uiState.update { it.copy(isBuffering = false, errorMessage = null) }
+                }
+                Player.STATE_BUFFERING -> {
+                    if (activeStreamUrl.isNotBlank() && exoPlayer.playWhenReady) {
+                        bufferingController.onBufferingStarted(session)
+                    }
+                }
+                Player.STATE_IDLE,
+                Player.STATE_ENDED -> {
+                    bufferingController.stopAndClear(invalidateSession = false)
+                }
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                bufferingController.onPlaybackReady(activeSessionId)
+                _uiState.update { it.copy(isBuffering = false, errorMessage = null) }
+            }
+        }
+
+        override fun onRenderedFirstFrame() {
+            bufferingController.onPlaybackReady(activeSessionId)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+                exoPlayer.seekToDefaultPosition()
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = true
+                return
+            }
+            if (retryCount < 2 && activeStreamUrl.isNotBlank()) {
+                retryCount++
+                bufferingController.onBufferingStarted(activeSessionId)
+                exoPlayer.prepare()
+                exoPlayer.playWhenReady = true
+            } else {
+                bufferingController.stopAndClear(invalidateSession = true)
+                _uiState.update { it.copy(isBuffering = false, errorMessage = "Stream unavailable") }
+            }
+        }
+    }
+
+    init {
+        exoPlayer.addListener(listener)
+        progressWatchdogJob = scope.launch {
+            while (isActive) {
+                if (activeStreamUrl.isNotBlank()) {
+                    val activelyPlaying = exoPlayer.isPlaying || exoPlayer.playbackState == Player.STATE_READY
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    bufferingController.onPlaybackProgress(
+                        isActuallyPlaying = activelyPlaying,
+                        currentPositionMs = pos,
+                        sessionId = activeSessionId
+                    )
+                }
+                delay(1_000L)
+            }
+        }
+    }
+
+    fun setAudioActive(isAudioActive: Boolean) {
+        exoPlayer.volume = if (isAudioActive) 1f else 0f
+    }
+
+    fun setChannel(channel: ChannelEntity?) {
+        retryCount = 0
+        val url = channel?.streamUrl.orEmpty()
+        activeChannelId = channel?.id
+        activeStreamUrl = url
+
+        if (channel == null || url.isBlank()) {
+            activeSessionId = bufferingController.startSession(initialBuffering = false)
+            bufferingController.stopAndClear(invalidateSession = true)
+            _uiState.value = QuadSlotUiState(
+                channelId = channel?.id,
+                isBuffering = false,
+                errorMessage = null
+            )
+            exoPlayer.stop()
+            exoPlayer.clearMediaItems()
+        } else {
+            activeSessionId = bufferingController.startSession(initialBuffering = true)
+            _uiState.value = QuadSlotUiState(
+                channelId = channel.id,
+                isBuffering = false,
+                errorMessage = null
+            )
+            exoPlayer.setMediaItem(
+                MediaItem.Builder()
+                    .setUri(url)
+                    .setLiveConfiguration(
+                        MediaItem.LiveConfiguration.Builder()
+                            .setTargetOffsetMs(2_500)
+                            .setMinOffsetMs(1_000)
+                            .setMaxOffsetMs(8_000)
+                            .build()
+                    )
+                    .build()
+            )
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }
+    }
+
+    fun onLifecyclePause() {
+        exoPlayer.pause()
+        bufferingController.stopAndClear(invalidateSession = false)
+    }
+
+    fun onLifecycleResume() {
+        if (activeStreamUrl.isNotBlank()) {
+            exoPlayer.play()
+        }
+    }
+
+    fun release() {
+        progressWatchdogJob?.cancel()
+        bufferingController.stopAndClear(invalidateSession = true)
+        scope.cancel()
+        exoPlayer.removeListener(listener)
+        exoPlayer.release()
+    }
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 private fun QuadScreenPane(
@@ -341,102 +539,30 @@ private fun QuadScreenPane(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var isBuffering by remember(channel?.id) { mutableStateOf(channel != null) }
-    var slotError by remember(channel?.id) { mutableStateOf<String?>(null) }
+    val slotController = remember(slotIndex, context) {
+        QuadSlotPlayerController(context)
+    }
+    val slotUiState by slotController.uiState.collectAsStateWithLifecycle()
 
-    var retryCount by remember(channel?.id) { mutableIntStateOf(0) }
-
-    val exoPlayer = remember(context) {
-        val dataSourceFactory = PlaybackDataSourceFactory.createDataSourceFactory(context)
-        val loadControl = PlaybackDataSourceFactory.createLoadControl(PlayerBufferProfile.QUAD)
-        val renderersFactory = PlaybackDataSourceFactory.createRenderersFactory(
-            context = context,
-            preference = DecoderPreference.HARDWARE_FIRST
-        )
-
-        ExoPlayer.Builder(context, renderersFactory)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(context)
-                    .setDataSourceFactory(dataSourceFactory)
-                    .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(2))
-            )
-            .setLoadControl(loadControl)
-            .build()
-            .apply {
-                playWhenReady = true
-            }
+    LaunchedEffect(isAudioActive, slotController) {
+        slotController.setAudioActive(isAudioActive)
     }
 
-    LaunchedEffect(isAudioActive, exoPlayer) {
-        exoPlayer.volume = if (isAudioActive) 1f else 0f
+    LaunchedEffect(channel?.id, channel?.streamUrl, slotController) {
+        slotController.setChannel(channel)
     }
 
-    LaunchedEffect(channel?.streamUrl) {
-        slotError = null
-        retryCount = 0
-        if (channel == null || channel.streamUrl.isBlank()) {
-            isBuffering = false
-            exoPlayer.stop()
-            exoPlayer.clearMediaItems()
-        } else {
-            isBuffering = true
-            exoPlayer.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(channel.streamUrl)
-                    .setLiveConfiguration(
-                        MediaItem.LiveConfiguration.Builder()
-                            .setTargetOffsetMs(2_500)
-                            .setMinOffsetMs(1_000)
-                            .setMaxOffsetMs(8_000)
-                            .build()
-                    )
-                    .build()
-            )
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
-        }
-    }
-
-    DisposableEffect(exoPlayer) {
-        val listener = object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                isBuffering = playbackState == Player.STATE_BUFFERING
-                if (playbackState == Player.STATE_READY) {
-                    slotError = null
-                    retryCount = 0
-                }
-            }
-
-            override fun onPlayerError(error: PlaybackException) {
-                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                    exoPlayer.seekToDefaultPosition()
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = true
-                    return
-                }
-                if (retryCount < 2 && channel != null && channel.streamUrl.isNotBlank()) {
-                    retryCount++
-                    isBuffering = true
-                    exoPlayer.prepare()
-                    exoPlayer.playWhenReady = true
-                } else {
-                    isBuffering = false
-                    slotError = "Stream unavailable"
-                }
-            }
-        }
-        exoPlayer.addListener(listener)
+    DisposableEffect(slotController) {
         onDispose {
-            exoPlayer.removeListener(listener)
-            exoPlayer.release()
+            slotController.release()
         }
     }
 
-    DisposableEffect(lifecycleOwner, exoPlayer, channel) {
+    DisposableEffect(lifecycleOwner, slotController) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_PAUSE -> exoPlayer.pause()
-                Lifecycle.Event.ON_RESUME -> if (channel != null) exoPlayer.play()
+                Lifecycle.Event.ON_PAUSE -> slotController.onLifecyclePause()
+                Lifecycle.Event.ON_RESUME -> slotController.onLifecycleResume()
                 else -> Unit
             }
         }
@@ -485,21 +611,31 @@ private fun QuadScreenPane(
                 }
             }
         } else {
+            val showSlotBuffering = slotUiState.isBuffering &&
+                slotUiState.channelId == channel.id &&
+                slotUiState.errorMessage == null
+            val slotError = slotUiState.errorMessage?.takeIf { slotUiState.channelId == channel.id }
+
             Box(modifier = Modifier.fillMaxSize()) {
                 AndroidView(
                     factory = { ctx ->
-                        (LayoutInflater.from(ctx).inflate(R.layout.quad_player_view, null, false) as androidx.media3.ui.PlayerView).apply {
+                        (LayoutInflater.from(ctx).inflate(R.layout.quad_player_view, null, false) as PlayerView).apply {
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                             isFocusable = false
                             isFocusableInTouchMode = false
                             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                            player = exoPlayer
+                            player = slotController.exoPlayer
                         }
                     },
-                    update = { view -> view.player = exoPlayer },
+                    update = { view ->
+                        if (view.player !== slotController.exoPlayer) {
+                            view.player = slotController.exoPlayer
+                        }
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
 
-                if (isBuffering) {
+                if (showSlotBuffering) {
                     CircularProgressIndicator(
                         color = ElectricCyan,
                         modifier = Modifier
@@ -516,7 +652,7 @@ private fun QuadScreenPane(
                         modifier = Modifier.align(Alignment.Center)
                     ) {
                         Text(
-                            text = slotError ?: "",
+                            text = slotError,
                             style = MaterialTheme.typography.labelSmall,
                             color = LockRose,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
