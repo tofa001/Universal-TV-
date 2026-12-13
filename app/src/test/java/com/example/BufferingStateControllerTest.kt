@@ -115,30 +115,88 @@ class BufferingStateControllerTest {
     }
 
     @Test
-    fun activePlaybackOrClockAdvancement_clearsStuckBufferingBeforeAndAfterReveal() = runTest {
+    fun exoPlayerWatchdog_neverCancelsRealBufferingEvenIfPositionMovedBeforeStall() = runTest {
         val controller = BufferingStateController(scope = this, showDelayMs = 700L)
         val session = controller.startSession(initialBuffering = false)
 
-        // Simulate IJK MEDIA_INFO_BUFFERING_START while stream position keeps advancing
-        controller.onPlaybackProgress(isActuallyPlaying = false, currentPositionMs = 10_000L, sessionId = session)
-        controller.onBufferingStarted(session)
+        // Playing at 5000ms -> watchdog runs
+        controller.onPlaybackProgress(
+            isActuallyPlaying = true,
+            currentPositionMs = 5_000L,
+            checkPositionAdvancement = false,
+            sessionId = session
+        )
+        assertFalse(controller.isSpinnerVisible.value)
+
+        // Playback reaches 5400ms then enters real STATE_BUFFERING (frozen at 5400ms)
+        controller.onBufferingStarted(session, currentPositionMs = 5_400L)
         advanceTimeBy(400L)
         runCurrent()
-        controller.onPlaybackProgress(isActuallyPlaying = false, currentPositionMs = 10_400L, sessionId = session)
 
-        // Even past 700ms, timer was cancelled because clock moved forward
+        // Watchdog polls at t=400ms during buffering with checkPositionAdvancement = false:
+        // Must NOT cancel the pending 700ms timer just because 5400 > 5000!
+        controller.onPlaybackProgress(
+            isActuallyPlaying = false,
+            currentPositionMs = 5_400L,
+            checkPositionAdvancement = false,
+            sessionId = session
+        )
+        advanceTimeBy(300L)
+        runCurrent()
+        assertTrue(controller.isSpinnerVisible.value)
+
+        // Recovers to STATE_READY -> hides immediately
+        controller.onPlaybackProgress(
+            isActuallyPlaying = true,
+            currentPositionMs = 5_450L,
+            checkPositionAdvancement = false,
+            sessionId = session
+        )
+        assertFalse(controller.isSpinnerVisible.value)
+    }
+
+    @Test
+    fun activePlaybackOrClockAdvancement_clearsStuckIjkBufferingOnlyWhenMovingAfterAnchor() = runTest {
+        val controller = BufferingStateController(scope = this, showDelayMs = 700L)
+        val session = controller.startSession(initialBuffering = false)
+
+        // Simulate IJK MEDIA_INFO_BUFFERING_START anchored at 10,000ms while playback continues
+        controller.onBufferingStarted(session, currentPositionMs = 10_000L)
+        advanceTimeBy(400L)
+        runCurrent()
+        controller.onPlaybackProgress(
+            isActuallyPlaying = false,
+            currentPositionMs = 10_400L,
+            checkPositionAdvancement = true,
+            sessionId = session
+        )
+
+        // Even past 700ms, timer was cancelled because clock moved forward after buffering started
         advanceTimeBy(600L)
         runCurrent()
         assertFalse(controller.isSpinnerVisible.value)
 
-        // Now simulate true freeze -> spinner appears after 700ms
-        controller.onBufferingStarted(session)
-        advanceTimeBy(700L)
+        // Now simulate true freeze at 10,400ms -> spinner appears after 700ms
+        controller.onBufferingStarted(session, currentPositionMs = 10_400L)
+        advanceTimeBy(500L)
+        runCurrent()
+        controller.onPlaybackProgress(
+            isActuallyPlaying = false,
+            currentPositionMs = 10_400L,
+            checkPositionAdvancement = true,
+            sessionId = session
+        )
+        advanceTimeBy(200L)
         runCurrent()
         assertTrue(controller.isSpinnerVisible.value)
 
-        // ExoPlayer isPlaying=true clears immediately
-        controller.onPlaybackProgress(isActuallyPlaying = true, currentPositionMs = 10_400L, sessionId = session)
+        // Playback resumes -> clears immediately
+        controller.onPlaybackProgress(
+            isActuallyPlaying = false,
+            currentPositionMs = 10_700L,
+            checkPositionAdvancement = true,
+            sessionId = session
+        )
         assertFalse(controller.isSpinnerVisible.value)
     }
 

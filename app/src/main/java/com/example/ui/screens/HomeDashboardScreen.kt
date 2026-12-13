@@ -75,8 +75,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -142,11 +144,13 @@ fun HomeDashboardScreen(
     onOpenAddSource: () -> Unit,
     onFeaturedClick: (ChannelEntity) -> Unit
 ) {
-    val timeStr = remember(currentTimeMs) {
-        SimpleDateFormat("hh:mm a", Locale.US).format(Date(currentTimeMs))
+    val context = LocalContext.current
+    val currentLocale = Locale.getDefault()
+    val timeStr = remember(currentTimeMs, currentLocale) {
+        SimpleDateFormat("hh:mm a", currentLocale).format(Date(currentTimeMs))
     }
-    val dateStr = remember(currentTimeMs) {
-        SimpleDateFormat("MMMM dd, yyyy", Locale.US).format(Date(currentTimeMs))
+    val dateStr = remember(currentTimeMs, currentLocale) {
+        SimpleDateFormat("MMMM dd, yyyy", currentLocale).format(Date(currentTimeMs))
     }
 
     BroadcastBackground {
@@ -238,7 +242,7 @@ fun HomeDashboardScreen(
                         // Left Column: Tall LIVE TV Hero Card
                         LiveTvHeroCard(
                             channelCount = liveCount,
-                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedLiveAt ?: 0L),
+                            lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedLiveAt ?: 0L),
                             onClick = onOpenLiveTv,
                             onRefresh = { onRefreshType(ContentType.LIVE) },
                             modifier = Modifier
@@ -254,9 +258,9 @@ fun HomeDashboardScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             SplitMediaCategoryCard(
-                                title = "MOVIES",
+                                title = stringResource(R.string.movies),
                                 count = movieCount,
-                                lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                                lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedMoviesAt ?: 0L),
                                 imageRes = R.drawable.img_card_movies,
                                 accentStart = MoviesCrimson,
                                 accentEnd = MoviesCrimsonDark,
@@ -264,15 +268,16 @@ fun HomeDashboardScreen(
                                 onClick = onOpenMovies,
                                 onRefresh = { onRefreshType(ContentType.MOVIE) },
                                 tag = "movies_card",
+                                refreshTag = "refresh_movies_button",
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
                             )
 
                             SplitMediaCategoryCard(
-                                title = "SERIES",
+                                title = stringResource(R.string.series),
                                 count = seriesCount,
-                                lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                                lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedSeriesAt ?: 0L),
                                 imageRes = R.drawable.img_card_series,
                                 accentStart = SeriesAmber,
                                 accentEnd = SeriesAmberDark,
@@ -280,6 +285,7 @@ fun HomeDashboardScreen(
                                 onClick = onOpenSeries,
                                 onRefresh = { onRefreshType(ContentType.SERIES) },
                                 tag = "series_card",
+                                refreshTag = "refresh_series_button",
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
@@ -325,7 +331,7 @@ fun HomeDashboardScreen(
                                 Icon(Icons.Filled.Search, contentDescription = null, tint = ElectricCyan)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "Master Search — Channels, Movies, Series & EPG",
+                                    text = stringResource(R.string.portrait_search_prompt),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     maxLines = 1,
@@ -336,7 +342,7 @@ fun HomeDashboardScreen(
 
                         LiveTvHeroCard(
                             channelCount = liveCount,
-                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedLiveAt ?: 0L),
+                            lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedLiveAt ?: 0L),
                             onClick = onOpenLiveTv,
                             onRefresh = { onRefreshType(ContentType.LIVE) },
                             modifier = Modifier
@@ -345,9 +351,9 @@ fun HomeDashboardScreen(
                         )
 
                         SplitMediaCategoryCard(
-                            title = "MOVIES",
+                            title = stringResource(R.string.movies),
                             count = movieCount,
-                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedMoviesAt ?: 0L),
+                            lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedMoviesAt ?: 0L),
                             imageRes = R.drawable.img_card_movies,
                             accentStart = MoviesCrimson,
                             accentEnd = MoviesCrimsonDark,
@@ -355,15 +361,16 @@ fun HomeDashboardScreen(
                             onClick = onOpenMovies,
                             onRefresh = { onRefreshType(ContentType.MOVIE) },
                             tag = "movies_card",
+                            refreshTag = "refresh_movies_button",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(145.dp)
                         )
 
                         SplitMediaCategoryCard(
-                            title = "SERIES",
+                            title = stringResource(R.string.series),
                             count = seriesCount,
-                            lastUpdated = formatRelativeTime(activeSource?.lastSyncedSeriesAt ?: 0L),
+                            lastUpdated = formatRelativeTime(context, activeSource?.lastSyncedSeriesAt ?: 0L),
                             imageRes = R.drawable.img_card_series,
                             accentStart = SeriesAmber,
                             accentEnd = SeriesAmberDark,
@@ -371,6 +378,7 @@ fun HomeDashboardScreen(
                             onClick = onOpenSeries,
                             onRefresh = { onRefreshType(ContentType.SERIES) },
                             tag = "series_card",
+                            refreshTag = "refresh_series_button",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(145.dp)
@@ -397,19 +405,24 @@ fun HomeDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val expirationText = when {
-                        activeSource == null -> "No Playlist"
-                        activeSource.expirationEpochSec != null -> formatExpirationDate(activeSource.expirationEpochSec)
+                        activeSource == null -> stringResource(R.string.no_playlist)
+                        activeSource.expirationEpochSec != null -> formatExpirationDate(context, activeSource.expirationEpochSec)
+                        activeSource.accountStatus.equals("Active", ignoreCase = true) -> stringResource(R.string.status_active)
+                        activeSource.accountStatus.equals("M3U Active", ignoreCase = true) -> stringResource(R.string.status_m3u_active)
                         else -> activeSource.accountStatus
                     }
                     Text(
-                        text = "Expiration : $expirationText",
+                        text = stringResource(R.string.expiration_label, expirationText),
                         style = MaterialTheme.typography.labelLarge,
                         color = TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Logged in : ${activeSource?.username?.ifBlank { activeSource.name } ?: "Not Connected"}",
+                        text = stringResource(
+                            R.string.logged_in_label,
+                            activeSource?.username?.ifBlank { activeSource.name } ?: stringResource(R.string.not_connected)
+                        ),
                         style = MaterialTheme.typography.labelLarge,
                         color = TextPrimary,
                         maxLines = 1,
@@ -494,14 +507,14 @@ private fun DashboardTopBar(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Search,
-                                contentDescription = "Master Search",
+                                contentDescription = stringResource(R.string.master_search),
                                 tint = ElectricCyan,
                                 modifier = Modifier.size(18.dp)
                             )
                             if (showSearchLabel) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = if (barWidth >= 980.dp) "Master Search" else "Search",
+                                    text = if (barWidth >= 980.dp) stringResource(R.string.master_search) else stringResource(R.string.search),
                                     maxLines = 1,
                                     softWrap = false,
                                     style = MaterialTheme.typography.labelLarge,
@@ -522,14 +535,14 @@ private fun DashboardTopBar(
             ) {
                 HeaderIconButton(
                     icon = Icons.Filled.GridView,
-                    contentDescription = "4-Screen Multi-View",
+                    contentDescription = stringResource(R.string.multi_screen_title),
                     tag = "multi_screen_button",
                     tint = ElectricCyan,
                     onClick = onOpenMultiScreen
                 )
                 HeaderIconButton(
                     icon = Icons.Filled.Videocam,
-                    contentDescription = "Screen Recording",
+                    contentDescription = stringResource(R.string.screen_recording_title),
                     tag = "screen_record_button",
                     tint = if (isRecording) LockRose else TextPrimary,
                     onClick = onOpenScreenRecord
@@ -537,7 +550,7 @@ private fun DashboardTopBar(
                 if (showMediumInline) {
                     HeaderIconButton(
                         icon = Icons.Filled.EventNote,
-                        contentDescription = "EPG Guide",
+                        contentDescription = stringResource(R.string.epg_guide),
                         tag = "epg_nav_button",
                         onClick = onOpenEpgGuide
                     )
@@ -545,39 +558,39 @@ private fun DashboardTopBar(
                 if (showAllInline) {
                     HeaderIconButton(
                         icon = Icons.Filled.Notifications,
-                        contentDescription = "Notifications",
+                        contentDescription = stringResource(R.string.notifications),
                         tag = "notifications_button",
                         onClick = onOpenNotifications
                     )
                     HeaderIconButton(
                         icon = Icons.Filled.Person,
-                        contentDescription = "Account Info",
+                        contentDescription = stringResource(R.string.account_info),
                         tag = "account_info_button",
                         onClick = onOpenAccountInfo
                     )
                     HeaderIconButton(
                         icon = Icons.Filled.History,
-                        contentDescription = "Watchlist & History",
+                        contentDescription = stringResource(R.string.watchlist_history),
                         tag = "history_nav_button",
                         onClick = onOpenWatchlistHistory
                     )
                 }
                 HeaderIconButton(
                     icon = Icons.Filled.Palette,
-                    contentDescription = "Choose App Theme",
+                    contentDescription = stringResource(R.string.choose_app_theme),
                     tag = "theme_picker_button",
                     onClick = onOpenThemePicker
                 )
                 HeaderIconButton(
                     icon = Icons.Filled.Settings,
-                    contentDescription = "Settings & Parental Control",
+                    contentDescription = stringResource(R.string.settings_parental_control),
                     tag = "settings_nav_button",
                     onClick = onOpenSettings
                 )
                 if (showMediumInline) {
                     HeaderIconButton(
                         icon = Icons.Filled.SwitchAccount,
-                        contentDescription = "Switch Playlist",
+                        contentDescription = stringResource(R.string.switch_playlist),
                         tag = "playlists_nav_button",
                         onClick = onOpenPlaylistManager
                     )
@@ -586,7 +599,7 @@ private fun DashboardTopBar(
                     Box {
                         HeaderIconButton(
                             icon = Icons.Filled.MoreVert,
-                            contentDescription = "More Options",
+                            contentDescription = stringResource(R.string.more_options),
                             tag = "top_bar_more_button",
                             onClick = { overflowExpanded = true }
                         )
@@ -597,7 +610,7 @@ private fun DashboardTopBar(
                         ) {
                             if (!showMediumInline) {
                                 DropdownMenuItem(
-                                    text = { Text("EPG Guide", color = TextPrimary) },
+                                    text = { Text(stringResource(R.string.epg_guide), color = TextPrimary) },
                                     leadingIcon = { Icon(Icons.Filled.EventNote, contentDescription = null, tint = ElectricCyan) },
                                     onClick = {
                                         overflowExpanded = false
@@ -605,7 +618,7 @@ private fun DashboardTopBar(
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Switch Playlist", color = TextPrimary) },
+                                    text = { Text(stringResource(R.string.switch_playlist), color = TextPrimary) },
                                     leadingIcon = { Icon(Icons.Filled.SwitchAccount, contentDescription = null, tint = ElectricCyan) },
                                     onClick = {
                                         overflowExpanded = false
@@ -614,7 +627,7 @@ private fun DashboardTopBar(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Watchlist & History", color = TextPrimary) },
+                                text = { Text(stringResource(R.string.watchlist_history), color = TextPrimary) },
                                 leadingIcon = { Icon(Icons.Filled.History, contentDescription = null, tint = ElectricCyan) },
                                 onClick = {
                                     overflowExpanded = false
@@ -622,7 +635,7 @@ private fun DashboardTopBar(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Notifications", color = TextPrimary) },
+                                text = { Text(stringResource(R.string.notifications), color = TextPrimary) },
                                 leadingIcon = { Icon(Icons.Filled.Notifications, contentDescription = null, tint = SeriesAmber) },
                                 onClick = {
                                     overflowExpanded = false
@@ -630,7 +643,7 @@ private fun DashboardTopBar(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Account Info", color = TextPrimary) },
+                                text = { Text(stringResource(R.string.account_info), color = TextPrimary) },
                                 leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null, tint = TextPrimary) },
                                 onClick = {
                                     overflowExpanded = false
@@ -709,7 +722,7 @@ private fun LiveTvHeroCard(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_card_live_tv),
-                contentDescription = "Live TV Sports & Broadcast",
+                contentDescription = stringResource(R.string.live_tv_image_desc),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -743,7 +756,11 @@ private fun LiveTvHeroCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (channelCount > 0) "$channelCount CHANNELS" else "BROADCAST",
+                    text = if (channelCount > 0) {
+                        stringResource(R.string.live_channels_badge, channelCount)
+                    } else {
+                        stringResource(R.string.live_broadcast_badge)
+                    },
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = ElectricCyan
                 )
@@ -751,7 +768,7 @@ private fun LiveTvHeroCard(
 
             // LIVE TV Title
             Text(
-                text = "LIVE TV",
+                text = stringResource(R.string.live_tv),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.5.sp
@@ -775,7 +792,7 @@ private fun LiveTvHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Last updated: $lastUpdated",
+                    text = stringResource(R.string.last_updated_format, lastUpdated),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextSecondary,
                     maxLines = 1,
@@ -785,7 +802,7 @@ private fun LiveTvHeroCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 RefreshSquareButton(
                     onClick = onRefresh,
-                    contentDescription = "Refresh Live TV",
+                    contentDescription = stringResource(R.string.refresh_content_desc, stringResource(R.string.live_tv)),
                     tag = "refresh_live_button"
                 )
             }
@@ -805,6 +822,7 @@ private fun SplitMediaCategoryCard(
     onClick: () -> Unit,
     onRefresh: () -> Unit,
     tag: String,
+    refreshTag: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -848,7 +866,7 @@ private fun SplitMediaCategoryCard(
                                 .padding(10.dp)
                         ) {
                             Text(
-                                text = "$count TITLES",
+                                text = stringResource(R.string.titles_count_badge, count),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = TextPrimary,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -901,7 +919,7 @@ private fun SplitMediaCategoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Last updated: $lastUpdated",
+                    text = stringResource(R.string.last_updated_format, lastUpdated),
                     style = MaterialTheme.typography.labelSmall,
                     color = TextPrimary.copy(alpha = 0.9f),
                     maxLines = 1,
@@ -911,8 +929,8 @@ private fun SplitMediaCategoryCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 RefreshSquareButton(
                     onClick = onRefresh,
-                    contentDescription = "Refresh $title",
-                    tag = "refresh_${title.lowercase()}_button"
+                    contentDescription = stringResource(R.string.refresh_content_desc, title),
+                    tag = refreshTag
                 )
             }
         }
@@ -962,7 +980,7 @@ private fun FeaturedSpotlightCard(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_card_featured),
-                    contentDescription = "Featured Spotlight",
+                    contentDescription = stringResource(R.string.featured_spotlight_desc),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -988,7 +1006,7 @@ private fun FeaturedSpotlightCard(
                         .padding(14.dp)
                 ) {
                     Text(
-                        text = if (activeSource == null) "FEATURED" else "CONNECTED",
+                        text = stringResource(if (activeSource == null) R.string.featured else R.string.connected_badge),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = ElectricCyan,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -1011,7 +1029,7 @@ private fun FeaturedSpotlightCard(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.universal_player_icon_fg),
-                            contentDescription = "UNIVERSAL PLAYER Icon",
+                            contentDescription = stringResource(R.string.icon_content_description),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1020,7 +1038,7 @@ private fun FeaturedSpotlightCard(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = if (activeSource == null) "UNIVERSAL PLAYER" else "Playlist Connected",
+                        text = stringResource(if (activeSource == null) R.string.app_name else R.string.playlist_connected),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = TextPrimary,
                         maxLines = 1,
@@ -1028,11 +1046,9 @@ private fun FeaturedSpotlightCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (activeSource == null) {
-                            "Connect Xtream Codes or M3U & XMLTV EPG"
-                        } else {
-                            "Select Live TV, Movies, or Series to watch"
-                        },
+                        text = stringResource(
+                            if (activeSource == null) R.string.playlist_connect_prompt else R.string.playlist_watch_prompt
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1066,7 +1082,7 @@ private fun FeaturedSpotlightCard(
                             .tvFocusHighlight(RoundedCornerShape(12.dp), ElectricCyan, scaleOnFocus = 1.04f, fillOnFocusAlpha = 0.18f)
                             .testTag("home_add_source_button")
                     ) {
-                        Text("Add Xtream / M3U", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.add_xtream_m3u), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1107,8 +1123,14 @@ private fun FeaturedSpotlightCard(
                         shape = RoundedCornerShape(6.dp),
                         color = ElectricCyan.copy(alpha = 0.22f)
                     ) {
+                        val contentTypeFallback = when (currentItem.contentType) {
+                            ContentType.LIVE -> stringResource(R.string.live_tv)
+                            ContentType.MOVIE -> stringResource(R.string.movies)
+                            ContentType.SERIES -> stringResource(R.string.series)
+                            else -> currentItem.contentType
+                        }
                         Text(
-                            text = currentItem.categoryName.ifBlank { currentItem.contentType },
+                            text = currentItem.categoryName.ifBlank { contentTypeFallback },
                             style = MaterialTheme.typography.labelSmall,
                             color = ElectricCyan,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)

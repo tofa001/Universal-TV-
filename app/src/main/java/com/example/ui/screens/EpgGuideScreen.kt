@@ -57,11 +57,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.EpgProgramEntity
@@ -134,7 +136,7 @@ fun EpgGuideScreen(
     }
 
     val horizontalScrollState = rememberScrollState()
-    val timeFormat = remember { SimpleDateFormat("hh:mm a", Locale.US) }
+    val timeFormat = remember { SimpleDateFormat("hh:mm a", Locale.getDefault()) }
 
     BroadcastBackground {
         Column(
@@ -154,14 +156,14 @@ fun EpgGuideScreen(
                     onClick = onBack,
                     modifier = Modifier.testTag("epg_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 Icon(Icons.Filled.GridView, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("EPG TV Guide", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    Text(stringResource(R.string.epg_tv_guide), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     Text(
-                        text = "${epgPrograms.size} programs • Shift ${settings.epgTimeShiftHours}h",
+                        text = stringResource(R.string.epg_programs_shift_summary, epgPrograms.size, settings.epgTimeShiftHours),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -172,7 +174,7 @@ fun EpgGuideScreen(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     modifier = Modifier.testTag("epg_url_button")
                 ) {
-                    Text("EPG URL", color = TextSecondary)
+                    Text(stringResource(R.string.epg_url_btn), color = TextSecondary)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
@@ -184,7 +186,7 @@ fun EpgGuideScreen(
                 ) {
                     Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Sync EPG")
+                    Text(stringResource(R.string.sync_epg))
                 }
             }
 
@@ -205,7 +207,7 @@ fun EpgGuideScreen(
                     FilterChip(
                         selected = selectedCategoryId == null,
                         onClick = { selectedCategoryId = null },
-                        label = { Text("All Channels") },
+                        label = { Text(stringResource(R.string.all_channels)) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = ElectricCyan,
                             selectedLabelColor = MidnightBg,
@@ -232,7 +234,7 @@ fun EpgGuideScreen(
             if (filteredChannels.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Load a Live TV playlist to view the EPG program guide.",
+                        text = stringResource(R.string.epg_empty_playlist),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary
                     )
@@ -251,7 +253,7 @@ fun EpgGuideScreen(
                             .width(140.dp)
                             .padding(horizontal = 12.dp)
                     ) {
-                        Text("CHANNEL", style = MaterialTheme.typography.labelSmall, color = ElectricCyan)
+                        Text(stringResource(R.string.epg_channel_col), style = MaterialTheme.typography.labelSmall, color = ElectricCyan)
                     }
 
                     Box(
@@ -384,7 +386,7 @@ fun EpgGuideScreen(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(
-                                                    text = "No EPG loaded — Tap to fetch channel guide or Sync XMLTV",
+                                                    text = stringResource(R.string.no_epg_tap_to_fetch),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     color = TextMuted
                                                 )
@@ -497,7 +499,7 @@ fun EpgGuideScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = program.description.ifBlank { "No program synopsis provided by EPG feed." },
+                        text = program.description.ifBlank { stringResource(R.string.no_epg_synopsis) },
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -513,7 +515,7 @@ fun EpgGuideScreen(
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Watch")
+                            Text(stringResource(R.string.watch))
                         }
                         OutlinedButton(
                             onClick = {
@@ -525,7 +527,7 @@ fun EpgGuideScreen(
                         ) {
                             Icon(Icons.Filled.AlarmAdd, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Remind", color = ElectricCyan)
+                            Text(stringResource(R.string.epg_remind_btn), color = ElectricCyan)
                         }
                     }
                 }
@@ -542,10 +544,10 @@ fun EpgGuideScreen(
                 border = BorderStroke(1.dp, NavyBorder)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text("XMLTV EPG URL", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    Text(stringResource(R.string.xmltv_epg_url_title), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Enter an XMLTV (.xml or .xml.gz) feed URL to load program schedules.",
+                        text = stringResource(R.string.xmltv_epg_url_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
@@ -553,7 +555,7 @@ fun EpgGuideScreen(
                     OutlinedTextField(
                         value = urlInput,
                         onValueChange = { urlInput = it },
-                        label = { Text("EPG URL") },
+                        label = { Text(stringResource(R.string.epg_url_field_label)) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ElectricCyan,
@@ -566,7 +568,7 @@ fun EpgGuideScreen(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(onClick = { showCustomEpgUrlDialog = false }) {
-                            Text("Cancel")
+                            Text(stringResource(R.string.cancel))
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(
@@ -576,7 +578,7 @@ fun EpgGuideScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
                         ) {
-                            Text("Save & Sync")
+                            Text(stringResource(R.string.save_and_sync))
                         }
                     }
                 }

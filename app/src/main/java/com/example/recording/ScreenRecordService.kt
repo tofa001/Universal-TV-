@@ -158,7 +158,7 @@ object ScreenRecorderController {
                     val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
                     while (cursor.moveToNext()) {
                         val id = cursor.getLong(idCol)
-                        val name = cursor.getString(nameCol) ?: "Recording.mp4"
+                        val name = cursor.getString(nameCol) ?: context.getString(R.string.rec_default_filename)
                         val size = cursor.getLong(sizeCol)
                         val dateSec = cursor.getLong(dateCol)
                         val contentUri = Uri.withAppendedPath(
@@ -243,7 +243,7 @@ class ScreenRecordService : Service() {
                 }
 
                 if (resultCode != Activity.RESULT_OK || resultData == null) {
-                    ScreenRecorderController.setError("Screen capture permission was not granted.")
+                    ScreenRecorderController.setError(getString(R.string.rec_permission_denied))
                     stopSelf()
                     return START_NOT_STICKY
                 }
@@ -275,7 +275,7 @@ class ScreenRecordService : Service() {
             val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val projection = mgr.getMediaProjection(resultCode, data)
             if (projection == null) {
-                ScreenRecorderController.setError("Unable to initialize MediaProjection on this device.")
+                ScreenRecorderController.setError(getString(R.string.rec_projection_failed))
                 stopSelf()
                 return
             }
@@ -308,10 +308,10 @@ class ScreenRecordService : Service() {
                     put(MediaStore.Video.Media.IS_PENDING, 1)
                 }
                 val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-                    ?: throw IllegalStateException("Could not create MediaStore video entry")
+                    ?: throw IllegalStateException(getString(R.string.rec_mediastore_failed))
                 pendingMediaUri = uri
                 outputPfd = contentResolver.openFileDescriptor(uri, "w")
-                    ?: throw IllegalStateException("Could not open video file descriptor")
+                    ?: throw IllegalStateException(getString(R.string.rec_fd_failed))
                 recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE)
                 recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264)
@@ -361,7 +361,7 @@ class ScreenRecordService : Service() {
         } catch (t: Throwable) {
             cleanupOnFailure()
             ScreenRecorderController.setError(
-                t.message ?: "Screen recording is not supported on this device."
+                t.message ?: getString(R.string.rec_unsupported)
             )
             stopSelf()
         }
@@ -418,7 +418,7 @@ class ScreenRecordService : Service() {
 
         ScreenRecorderController.setRecording(false)
         if (hadRecorder && !userCancelled) {
-            ScreenRecorderController.setMessage("Saved recording: $currentFileName")
+            ScreenRecorderController.setMessage(getString(R.string.rec_saved_message, currentFileName))
         }
         serviceScope.launch {
             ScreenRecorderController.refreshClips(applicationContext)
@@ -469,10 +469,10 @@ class ScreenRecordService : Service() {
             if (existing == null) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Screen Recording",
+                    getString(R.string.screen_recording_title),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Shows active UNIVERSAL PLAYER screen recording status"
+                    description = getString(R.string.rec_notif_channel_desc)
                 }
                 mgr.createNotificationChannel(channel)
             }
@@ -494,11 +494,11 @@ class ScreenRecordService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("UNIVERSAL PLAYER")
-            .setContentText("Recording screen...")
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.rec_notif_text))
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, getString(R.string.stop), stopIntent)
             .build()
     }
 

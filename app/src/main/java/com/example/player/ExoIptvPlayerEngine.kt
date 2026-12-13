@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.ui.PlayerView
+import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -68,6 +69,7 @@ class ExoIptvPlayerEngine(
     private var decoderFallbackAttempted = false
     private var volumeLevel = 1f
     private var activeLoadSessionId: Long = 0L
+    private var isConfiguringMedia: Boolean = false
 
     private val bufferingController = BufferingStateController(scope = scope) { visible ->
         _state.update { it.copy(isBuffering = visible) }
@@ -100,12 +102,14 @@ class ExoIptvPlayerEngine(
                 }
                 Player.STATE_BUFFERING -> {
                     if (player.playWhenReady) {
-                        bufferingController.onBufferingStarted(session)
+                        bufferingController.onBufferingStarted(session, player.currentPosition)
                     }
                 }
                 Player.STATE_IDLE,
                 Player.STATE_ENDED -> {
-                    bufferingController.stopAndClear(invalidateSession = false)
+                    if (!isConfiguringMedia) {
+                        bufferingController.stopAndClear(invalidateSession = false)
+                    }
                 }
             }
         }
@@ -120,10 +124,6 @@ class ExoIptvPlayerEngine(
             if (isPlaying) {
                 bufferingController.onPlaybackReady(activeLoadSessionId)
             }
-        }
-
-        override fun onRenderedFirstFrame() {
-            bufferingController.onPlaybackReady(activeLoadSessionId)
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -231,7 +231,7 @@ class ExoIptvPlayerEngine(
             decoderFallbackAttempted = false
         }
 
-        activeLoadSessionId = bufferingController.startSession(initialBuffering = request.url.isNotBlank())
+        activeLoadSessionId = bufferingController.startSession(initialBuffering = false)
 
         _state.update {
             it.copy(
@@ -256,7 +256,7 @@ class ExoIptvPlayerEngine(
             _state.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = "Stream URL is empty for this channel."
+                    errorMessage = appContext.getString(R.string.err_stream_url_empty)
                 )
             }
             return
@@ -278,12 +278,24 @@ class ExoIptvPlayerEngine(
                     .build()
             )
         }
-        player.setMediaItem(mediaBuilder.build(), /* resetPosition = */ true)
-        player.prepare()
-        if (!request.isLive && request.startPositionMs > 5_000L) {
-            player.seekTo(request.startPositionMs)
+        isConfiguringMedia = true
+        try {
+            player.setMediaItem(mediaBuilder.build(), /* resetPosition = */ true)
+            player.playWhenReady = true
+            player.prepare()
+            if (!request.isLive && request.startPositionMs > 5_000L) {
+                player.seekTo(request.startPositionMs)
+            }
+        } finally {
+            isConfiguringMedia = false
         }
-        player.playWhenReady = true
+        when (player.playbackState) {
+            Player.STATE_BUFFERING -> if (player.playWhenReady) {
+                bufferingController.onBufferingStarted(activeLoadSessionId, player.currentPosition)
+            }
+            Player.STATE_READY -> bufferingController.onPlaybackReady(activeLoadSessionId)
+            else -> Unit
+        }
     }
 
     override fun play() {
@@ -368,6 +380,7 @@ class ExoIptvPlayerEngine(
         bufferingController.onPlaybackProgress(
             isActuallyPlaying = activelyPlaying,
             currentPositionMs = pos,
+            checkPositionAdvancement = false,
             sessionId = activeLoadSessionId
         )
         _state.update {
@@ -526,7 +539,7 @@ class ExoIptvPlayerEngine(
             it.copy(
                 isBuffering = false,
                 isRetrying = false,
-                errorMessage = classified.userMessage,
+                errorMessage = classified.resolveMessage(appContext),
                 errorCategory = classified.category
             )
         }
@@ -549,7 +562,7 @@ class ExoIptvPlayerEngine(
                             ?.let { Locale.forLanguageTag(it).displayLanguage.ifBlank { it } }
                             ?: ""
                         val label = format.label.orEmpty()
-                            .ifBlank { lang.ifBlank { "Audio ${audioList.size + 1}" } }
+                            .ifBlank { lang.ifBlank { appContext.getString(R.string.track_audio_numbered, audioList.size + 1) } }
                         audioList.add(
                             PlayerTrackInfo(
                                 id = "a_${groupIdx}_$trackIdx",
@@ -576,7 +589,7 @@ class ExoIptvPlayerEngine(
                             ?.let { Locale.forLanguageTag(it).displayLanguage.ifBlank { it } }
                             ?: ""
                         val label = format.label.orEmpty()
-                            .ifBlank { lang.ifBlank { "Subtitle ${subtitleList.size + 1}" } }
+                            .ifBlank { lang.ifBlank { appContext.getString(R.string.track_subtitle_numbered, subtitleList.size + 1) } }
                         subtitleList.add(
                             PlayerTrackInfo(
                                 id = "s_${groupIdx}_$trackIdx",

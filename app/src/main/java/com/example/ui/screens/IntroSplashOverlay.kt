@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -271,14 +272,14 @@ fun IntroSplashOverlay(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Text(
-                        text = "Skip Intro",
+                        text = stringResource(R.string.skip_intro),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = TextPrimary
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.Filled.SkipNext,
-                        contentDescription = "Skip Intro",
+                        contentDescription = stringResource(R.string.skip_intro),
                         tint = ElectricCyan,
                         modifier = Modifier.size(18.dp)
                     )

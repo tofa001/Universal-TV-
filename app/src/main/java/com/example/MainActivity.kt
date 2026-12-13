@@ -636,7 +636,7 @@ fun UniversalTvApp(
                     streamId = clip.id,
                     name = clip.title,
                     streamUrl = clip.uri,
-                    categoryName = "Recordings",
+                    categoryName = context.getString(R.string.recordings_category),
                     contentType = ContentType.MOVIE
                 )
                 viewModel.launchPlayer(recordedChannel)

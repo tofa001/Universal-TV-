@@ -61,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,12 +175,12 @@ fun MultiScreenPlayerScreen(
                         .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                         .testTag("multi_screen_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 Icon(Icons.Filled.GridView, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "4-Screen Multi-View",
+                    text = stringResource(R.string.multi_screen_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary,
                     maxLines = 1,
@@ -192,7 +193,7 @@ fun MultiScreenPlayerScreen(
                     border = BorderStroke(1.dp, NavyBorder)
                 ) {
                     Text(
-                        text = "Audio: Screen ${activeAudioSlot + 1}",
+                        text = stringResource(R.string.quad_audio_active_screen, activeAudioSlot + 1),
                         style = MaterialTheme.typography.labelMedium,
                         color = ElectricCyan,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -208,7 +209,7 @@ fun MultiScreenPlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Videocam,
-                        contentDescription = "Screen Recording",
+                        contentDescription = stringResource(R.string.screen_recording_title),
                         tint = if (isRecording) LockRose else TextPrimary
                     )
                 }
@@ -228,13 +229,13 @@ fun MultiScreenPlayerScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "No Live Channels Loaded",
+                            text = stringResource(R.string.quad_no_live_channels),
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Connect an Xtream or M3U playlist first to watch 4 channels at once.",
+                            text = stringResource(R.string.quad_no_live_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary,
                             textAlign = TextAlign.Center
@@ -244,7 +245,7 @@ fun MultiScreenPlayerScreen(
                             onClick = onOpenAddSource,
                             colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
                         ) {
-                            Text("Add Playlist Source")
+                            Text(stringResource(R.string.add_playlist_source))
                         }
                     }
                 }
@@ -358,6 +359,7 @@ private class QuadSlotPlayerController(
     private var activeStreamUrl: String = ""
     private var activeSessionId: Long = 0L
     private var retryCount: Int = 0
+    private var isConfiguringMedia: Boolean = false
     private var progressWatchdogJob: Job? = null
 
     private val _uiState = MutableStateFlow(QuadSlotUiState())
@@ -402,12 +404,14 @@ private class QuadSlotPlayerController(
                 }
                 Player.STATE_BUFFERING -> {
                     if (activeStreamUrl.isNotBlank() && exoPlayer.playWhenReady) {
-                        bufferingController.onBufferingStarted(session)
+                        bufferingController.onBufferingStarted(session, exoPlayer.currentPosition)
                     }
                 }
                 Player.STATE_IDLE,
                 Player.STATE_ENDED -> {
-                    bufferingController.stopAndClear(invalidateSession = false)
+                    if (!isConfiguringMedia) {
+                        bufferingController.stopAndClear(invalidateSession = false)
+                    }
                 }
             }
         }
@@ -419,25 +423,38 @@ private class QuadSlotPlayerController(
             }
         }
 
-        override fun onRenderedFirstFrame() {
-            bufferingController.onPlaybackReady(activeSessionId)
-        }
-
         override fun onPlayerError(error: PlaybackException) {
             if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                exoPlayer.seekToDefaultPosition()
-                exoPlayer.prepare()
-                exoPlayer.playWhenReady = true
+                isConfiguringMedia = true
+                try {
+                    exoPlayer.playWhenReady = true
+                    exoPlayer.seekToDefaultPosition()
+                    exoPlayer.prepare()
+                } finally {
+                    isConfiguringMedia = false
+                }
                 return
             }
             if (retryCount < 2 && activeStreamUrl.isNotBlank()) {
                 retryCount++
-                bufferingController.onBufferingStarted(activeSessionId)
-                exoPlayer.prepare()
-                exoPlayer.playWhenReady = true
+                isConfiguringMedia = true
+                try {
+                    exoPlayer.playWhenReady = true
+                    exoPlayer.prepare()
+                } finally {
+                    isConfiguringMedia = false
+                }
+                if (exoPlayer.playbackState == Player.STATE_BUFFERING) {
+                    bufferingController.onBufferingStarted(activeSessionId, exoPlayer.currentPosition)
+                }
             } else {
                 bufferingController.stopAndClear(invalidateSession = true)
-                _uiState.update { it.copy(isBuffering = false, errorMessage = "Stream unavailable") }
+                _uiState.update {
+                    it.copy(
+                        isBuffering = false,
+                        errorMessage = appContext.getString(R.string.quad_stream_unavailable)
+                    )
+                }
             }
         }
     }
@@ -452,6 +469,7 @@ private class QuadSlotPlayerController(
                     bufferingController.onPlaybackProgress(
                         isActuallyPlaying = activelyPlaying,
                         currentPositionMs = pos,
+                        checkPositionAdvancement = false,
                         sessionId = activeSessionId
                     )
                 }
@@ -481,26 +499,38 @@ private class QuadSlotPlayerController(
             exoPlayer.stop()
             exoPlayer.clearMediaItems()
         } else {
-            activeSessionId = bufferingController.startSession(initialBuffering = true)
+            activeSessionId = bufferingController.startSession(initialBuffering = false)
             _uiState.value = QuadSlotUiState(
                 channelId = channel.id,
                 isBuffering = false,
                 errorMessage = null
             )
-            exoPlayer.setMediaItem(
-                MediaItem.Builder()
-                    .setUri(url)
-                    .setLiveConfiguration(
-                        MediaItem.LiveConfiguration.Builder()
-                            .setTargetOffsetMs(2_500)
-                            .setMinOffsetMs(1_000)
-                            .setMaxOffsetMs(8_000)
-                            .build()
-                    )
-                    .build()
-            )
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
+            isConfiguringMedia = true
+            try {
+                exoPlayer.setMediaItem(
+                    MediaItem.Builder()
+                        .setUri(url)
+                        .setLiveConfiguration(
+                            MediaItem.LiveConfiguration.Builder()
+                                .setTargetOffsetMs(2_500)
+                                .setMinOffsetMs(1_000)
+                                .setMaxOffsetMs(8_000)
+                                .build()
+                        )
+                        .build()
+                )
+                exoPlayer.playWhenReady = true
+                exoPlayer.prepare()
+            } finally {
+                isConfiguringMedia = false
+            }
+            when (exoPlayer.playbackState) {
+                Player.STATE_BUFFERING -> if (exoPlayer.playWhenReady) {
+                    bufferingController.onBufferingStarted(activeSessionId, exoPlayer.currentPosition)
+                }
+                Player.STATE_READY -> bufferingController.onPlaybackReady(activeSessionId)
+                else -> Unit
+            }
         }
     }
 
@@ -597,13 +627,13 @@ private fun QuadScreenPane(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
                     Icon(
                         imageVector = Icons.Filled.AddCircleOutline,
-                        contentDescription = "Add Channel",
+                        contentDescription = stringResource(R.string.quad_add_channel_desc),
                         tint = ElectricCyan,
                         modifier = Modifier.size(34.dp)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Screen ${slotIndex + 1} • Add Channel",
+                        text = stringResource(R.string.quad_add_channel_slot, slotIndex + 1),
                         style = MaterialTheme.typography.labelLarge,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
@@ -692,7 +722,7 @@ private fun QuadScreenPane(
                     ) {
                         Icon(
                             imageVector = if (isAudioActive) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                            contentDescription = if (isAudioActive) "Audio Active" else "Unmute Screen",
+                            contentDescription = stringResource(if (isAudioActive) R.string.quad_audio_active_desc else R.string.quad_unmute_screen_desc),
                             tint = if (isAudioActive) ElectricCyan else TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -705,7 +735,7 @@ private fun QuadScreenPane(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.SwapHoriz,
-                            contentDescription = "Change Channel",
+                            contentDescription = stringResource(R.string.quad_change_channel_desc),
                             tint = TextPrimary,
                             modifier = Modifier.size(16.dp)
                         )
@@ -718,7 +748,7 @@ private fun QuadScreenPane(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Fullscreen,
-                            contentDescription = "Fullscreen",
+                            contentDescription = stringResource(R.string.quad_fullscreen_desc),
                             tint = ElectricCyan,
                             modifier = Modifier.size(17.dp)
                         )
@@ -731,7 +761,7 @@ private fun QuadScreenPane(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "Clear Screen",
+                            contentDescription = stringResource(R.string.quad_clear_screen_desc),
                             tint = LockRose,
                             modifier = Modifier.size(15.dp)
                         )
@@ -783,12 +813,12 @@ private fun QuadChannelPickerOverlay(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Select Channel for Screen ${slotIndex + 1}",
+                        text = stringResource(R.string.quad_select_channel_for_screen, slotIndex + 1),
                         style = MaterialTheme.typography.titleLarge,
                         color = ElectricCyan
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -804,7 +834,7 @@ private fun QuadChannelPickerOverlay(
                     ) {
                         item {
                             PickerRowItem(
-                                label = "All Channels (${channels.size})",
+                                label = stringResource(R.string.all_channels_count, channels.size),
                                 selected = selectedCategoryId == null,
                                 onClick = { selectedCategoryId = null }
                             )

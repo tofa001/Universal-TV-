@@ -1,0 +1,458 @@
+<resources>
+    <!-- Brand -->
+    <string name="app_name">UNIVERSAL PLAYER</string>
+    <string name="brand_subtitle">بث IPTV</string>
+    <string name="logo_content_description">شعار UNIVERSAL PLAYER</string>
+    <string name="icon_content_description">أيقونة UNIVERSAL PLAYER</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="back">رجوع</string>
+    <string name="close">إغلاق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="confirm">تأكيد</string>
+    <string name="clear">مسح</string>
+    <string name="refresh">تحديث</string>
+    <string name="reload">إعادة التحميل</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="open">فتح</string>
+    <string name="play">تشغيل</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="stop">إيقاف</string>
+    <string name="delete">حذف</string>
+    <string name="remove">إزالة</string>
+    <string name="selected">محدد</string>
+    <string name="active">نشط</string>
+    <string name="locked">مقفل</string>
+    <string name="unlocked">مفتوح</string>
+    <string name="favorite">مفضلة</string>
+    <string name="unfavorite">إزالة من المفضلة</string>
+    <string name="all">الكل</string>
+    <string name="search">بحث</string>
+    <string name="watch">مشاهدة</string>
+    <string name="watch_now">شاهد الآن</string>
+    <string name="all_categories">جميع التصنيفات</string>
+    <string name="favorites">المفضلة</string>
+    <string name="recent_history">المشاهدة الأخيرة</string>
+    <string name="reminders">تذكيرات البرامج</string>
+    <string name="sync_epg">مزامنة الدليل</string>
+    <string name="set_reminder">ضبط تذكير</string>
+    <string name="no_epg_data">لم يتم تحميل دليل البرامج لهذه القناة بعد.</string>
+    <string name="unlock">فتح القفل</string>
+    <string name="settings">الإعدادات</string>
+    <string name="add_playlist">إضافة قائمة</string>
+    <string name="xtream_codes">Xtream Codes</string>
+    <string name="m3u_playlist">قائمة M3U</string>
+    <string name="enter_pin">أدخل رمز الرقابة الأبوية</string>
+    <string name="expiration_prefix">الانتهاء :</string>
+    <string name="logged_in_prefix">المستخدم :</string>
+
+    <!-- Content Types -->
+    <string name="live_tv">البث المباشر</string>
+    <string name="movies">الأفلام</string>
+    <string name="series">المسلسلات</string>
+    <string name="featured">المميزة</string>
+    <string name="live_badge">مباشر</string>
+
+    <!-- Relative Time & Expiration -->
+    <string name="time_never">أبداً</string>
+    <string name="time_1_sec_ago">منذ ثانية</string>
+    <string name="time_sec_ago">منذ %1$d ث</string>
+    <string name="time_min_ago">منذ %1$d د</string>
+    <string name="time_hr_ago">منذ %1$d س</string>
+    <string name="time_days_ago">منذ %1$d ي</string>
+    <string name="expiration_unlimited">غير محدود</string>
+
+    <!-- Login Screen -->
+    <string name="login_select_theme">اختيار المظهر</string>
+    <string name="login_hero_title">تسجيل الدخول للمشاهدة</string>
+    <string name="login_hero_subtitle">أدخل اسم المستخدم وكلمة المرور الخاصة باشتراكك للوصول إلى القنوات المباشرة والأفلام والمسلسلات.</string>
+    <string name="login_pill_live">البث المباشر</string>
+    <string name="login_pill_vod">أفلام ومسلسلات</string>
+    <string name="login_pill_quad">عرض رباعي</string>
+    <string name="login_pill_multi_engine">متعدد المحركات</string>
+    <string name="login_card_title">تسجيل الدخول</string>
+    <string name="login_card_subtitle">أدخل اسم المستخدم وكلمة المرور لتشغيل التطبيق</string>
+    <string name="login_username_label">اسم المستخدم</string>
+    <string name="login_password_label">كلمة المرور</string>
+    <string name="login_show_password">إظهار كلمة المرور</string>
+    <string name="login_hide_password">إخفاء كلمة المرور</string>
+    <string name="login_empty_error">يرجى إدخال اسم المستخدم وكلمة المرور</string>
+    <string name="login_verifying_loading">جاري التحقق وتحميل القنوات...</string>
+    <string name="login_submit_button">دخول</string>
+
+    <!-- Home Dashboard -->
+    <string name="master_search">البحث الشامل</string>
+    <string name="portrait_search_prompt">البحث الشامل — قنوات، أفلام، مسلسلات ودليل البرامج</string>
+    <string name="multi_screen_title">عرض 4 شاشات</string>
+    <string name="screen_recording_title">تسجيل الشاشة</string>
+    <string name="epg_guide">دليل البرامج</string>
+    <string name="notifications">التنبيهات</string>
+    <string name="account_info">معلومات الحساب</string>
+    <string name="watchlist_history">المفضلة والسجل</string>
+    <string name="playlists_accounts">القوائم والحسابات</string>
+    <string name="choose_app_theme">اختر مظهر التطبيق</string>
+    <string name="choose_app_theme_sub">اختر المظهر المناسب لشاشتك</string>
+    <string name="settings_parental_control">الإعدادات والرقابة الأبوية</string>
+    <string name="switch_playlist">تبديل القائمة</string>
+    <string name="more_options">المزيد من الخيارات</string>
+    <string name="live_tv_image_desc">البث المباشر والرياضة</string>
+    <string name="live_channels_badge">%1$d قناة</string>
+    <string name="live_broadcast_badge">بث مباشر</string>
+    <string name="titles_count_badge">%1$d عنوان</string>
+    <string name="last_updated_format">آخر تحديث: %1$s</string>
+    <string name="refresh_content_desc">تحديث %1$s</string>
+    <string name="featured_spotlight_desc">العروض المميزة</string>
+    <string name="connected_badge">متصل</string>
+    <string name="playlist_connected">تم ربط القائمة</string>
+    <string name="playlist_connect_prompt">اربط حساب Xtream Codes أو قائمة M3U ودليل البرامج</string>
+    <string name="playlist_watch_prompt">اختر البث المباشر أو الأفلام أو المسلسلات للمشاهدة</string>
+    <string name="add_xtream_m3u">إضافة Xtream / M3U</string>
+    <string name="expiration_label">الانتهاء : %1$s</string>
+    <string name="no_playlist">لا توجد قائمة</string>
+    <string name="logged_in_label">المستخدم : %1$s</string>
+    <string name="not_connected">غير متصل</string>
+
+    <!-- Channel Browser -->
+    <string name="filter_placeholder">تصفية %1$s...</string>
+    <string name="loading_content">جاري تحميل %1$s...</string>
+    <string name="no_content_loaded">لا توجد عناصر في %1$s</string>
+    <string name="connect_playlist_prompt">اربط حساب Xtream Codes أو استورد قائمة M3U لبدء المشاهدة.</string>
+    <string name="all_content_format">كل %1$s</string>
+    <string name="no_matching_channels">لا توجد قنوات مطابقة في هذا التصنيف.</string>
+    <string name="live_stream_fallback">بث مباشر</string>
+    <string name="locked_category_title">تصنيف مقفل</string>
+    <string name="locked_category_subtitle">أدخل الرمز السري لفتح \"%1$s\".</string>
+    <string name="restricted_content_title">محتوى محمي</string>
+    <string name="restricted_content_subtitle">أدخل الرمز السري لمشاهدة \"%1$s\".</string>
+
+    <!-- Video Player -->
+    <string name="reconnecting_format">إعادة الاتصال (%1$d/%2$d)...</string>
+    <string name="stream_playback_error">خطأ في تشغيل البث</string>
+    <string name="retry_stream">إعادة المحاولة</string>
+    <string name="screen_locked_tap_unlock">الشاشة مقفلة • المس لفتح القفل</string>
+    <string name="lock_controls">قفل التحكم</string>
+    <string name="aspect_fit">ملاءمة</string>
+    <string name="aspect_fill">ملء</string>
+    <string name="aspect_zoom">تكبير</string>
+    <string name="aspect_ratio">نسبة العرض</string>
+    <string name="audio_subtitles_button">الصوت / الترجمة</string>
+    <string name="audio_and_subtitles_desc">الصوت والترجمة</string>
+    <string name="channels_list">القنوات</string>
+    <string name="previous_channel">القناة السابقة</string>
+    <string name="next_channel">القناة التالية</string>
+    <string name="back_10s">ترجيع 10 ث</string>
+    <string name="forward_10s">تقديم 10 ث</string>
+    <string name="decoder_hw_mediacodec">MediaCodec عتاد</string>
+    <string name="decoder_sw_ffmpeg">FFmpeg برمجي</string>
+    <string name="bouquet_favorite">المفضلة</string>
+    <string name="bouquet_all">كل القنوات</string>
+    <string name="categories">التصنيفات</string>
+    <string name="bouquets_hide">▶ إخفاء</string>
+    <string name="bouquets_show">◀ الباقات</string>
+    <string name="no_channels_in_bouquet">لا توجد قنوات في هذه الباقة.\nاضغط ◀ يسار لتبديل الباقة.</string>
+
+    <!-- Track Selection & Player Engines -->
+    <string name="track_dialog_title">الصوت والترجمة ومحرك التشغيل</string>
+    <string name="player_engine_label">محرك التشغيل</string>
+    <string name="auto_failover_active">التحويل التلقائي نشط</string>
+    <string name="decoder_priority">أولوية فك الترميز</string>
+    <string name="audio_tab_count">الصوت (%1$d)</string>
+    <string name="subtitles_tab_count">الترجمة (%1$d)</string>
+    <string name="no_audio_tracks">لم يتم اكتشاف مسارات صوتية إضافية لهذا البث بعد.</string>
+    <string name="track_supported">مدعوم</string>
+    <string name="track_hw_unsupported_ffmpeg">غير مدعوم بالعتاد — بديل FFmpeg نشط</string>
+    <string name="subtitles_off_title">إيقاف (تعطيل الترجمة)</string>
+    <string name="subtitles_off_subtitle">إخفاء جميع مسارات الترجمة النصية</string>
+    <string name="no_subtitle_tracks">لا توجد مسارات ترجمة مدمجة في هذا البث.</string>
+    <string name="subtitle_embedded">ترجمة مدمجة</string>
+    <string name="subtitle_unsupported">صيغة ترجمة غير مدعومة</string>
+    <string name="engine_auto_label">تلقائي (Exo + IJK)</string>
+    <string name="engine_auto_short">AUTO</string>
+    <string name="engine_auto_desc">يبدأ بـ ExoPlayer + FFmpeg وينتقل إلى IJK عند فشل الترميز أو الصيغة</string>
+    <string name="engine_exo_hw_label">ExoPlayer (عتاد)</string>
+    <string name="engine_exo_hw_short">Exo HW</string>
+    <string name="engine_exo_hw_desc">Media3 ExoPlayer باستخدام فك ترميز العتاد MediaCodec</string>
+    <string name="engine_exo_ffmpeg_label">ExoPlayer + FFmpeg</string>
+    <string name="engine_exo_ffmpeg_short">Exo + FFmpeg</string>
+    <string name="engine_exo_ffmpeg_desc">Media3 ExoPlayer مع إضافة فك ترميز الصوت FFmpeg</string>
+    <string name="engine_ijk_label">مشغل IJK</string>
+    <string name="engine_ijk_short">IJK</string>
+    <string name="engine_ijk_desc">IJK Player (FFmpeg 5 + OpenSSL 3 + MediaCodec) للبثوث الصعبة</string>
+    <string name="decoder_hw_only">العتاد فقط</string>
+    <string name="decoder_hw_first">العتاد + بديل FFmpeg</string>
+    <string name="decoder_ffmpeg_prefer">أولوية إضافة FFmpeg</string>
+    <string name="track_audio_numbered">صوت %1$d</string>
+    <string name="track_subtitle_numbered">ترجمة %1$d</string>
+    <string name="track_generic_numbered">مسار %1$d</string>
+
+    <!-- Multi-Screen Quad View -->
+    <string name="quad_audio_active_screen">الصوت: شاشة %1$d</string>
+    <string name="quad_no_live_channels">لا توجد قنوات مباشرة محملة</string>
+    <string name="quad_no_live_desc">اربط قائمة Xtream أو M3U أولاً لمشاهدة 4 قنوات معاً.</string>
+    <string name="add_playlist_source">إضافة مصدر قائمة</string>
+    <string name="quad_add_channel_slot">شاشة %1$d • إضافة قناة</string>
+    <string name="quad_add_channel_desc">إضافة قناة</string>
+    <string name="quad_audio_active_desc">الصوت نشط</string>
+    <string name="quad_unmute_screen_desc">تشغيل صوت الشاشة</string>
+    <string name="quad_change_channel_desc">تغيير القناة</string>
+    <string name="quad_fullscreen_desc">ملء الشاشة</string>
+    <string name="quad_clear_screen_desc">تفريغ الشاشة</string>
+    <string name="quad_select_channel_for_screen">اختر قناة للشاشة %1$d</string>
+    <string name="all_channels_count">كل القنوات (%1$d)</string>
+    <string name="quad_stream_unavailable">البث غير متاح</string>
+
+    <!-- EPG Guide -->
+    <string name="epg_tv_guide">دليل البرامج التلفزيوني</string>
+    <string name="epg_programs_shift_summary">%1$d برنامج • الإزاحة %2$d س</string>
+    <string name="epg_url_btn">رابط الدليل</string>
+    <string name="all_channels">كل القنوات</string>
+    <string name="epg_empty_playlist">حمّل قائمة قنوات مباشرة لعرض دليل البرامج.</string>
+    <string name="epg_channel_col">القناة</string>
+    <string name="no_epg_tap_to_fetch">لا يوجد دليل — المس لجلب دليل القناة أو مزامنة XMLTV</string>
+    <string name="no_epg_synopsis">لا يتوفر وصف للبرنامج في مصدر الدليل.</string>
+    <string name="epg_remind_btn">تذكير</string>
+    <string name="xmltv_epg_url_title">رابط دليل XMLTV</string>
+    <string name="xmltv_epg_url_desc">أدخل رابط ملف XMLTV (.xml أو .xml.gz) لتحميل جدول البرامج.</string>
+    <string name="epg_url_field_label">رابط EPG</string>
+    <string name="save_and_sync">حفظ ومزامنة</string>
+
+    <!-- Master Search -->
+    <string name="search_placeholder">ابحث في القنوات والأفلام والمسلسلات والدليل...</string>
+    <string name="search_min_chars_hint">اكتب حرفين على الأقل للبحث في القنوات والمحتوى ودليل البرامج.</string>
+    <string name="search_no_results">لا توجد نتائج مطابقة لـ \"%1$s\".</string>
+    <string name="search_channels_header">القنوات والمحتوى (%1$d)</string>
+    <string name="search_epg_header">جدول البرامج (%1$d)</string>
+
+    <!-- Settings, Themes & Parental Control -->
+    <string name="app_theme_header">مظهر التطبيق</string>
+    <string name="app_theme_subtitle">اختر بين Algérie أو Goldy أو Spacial</string>
+    <string name="theme_algerie_name">Algérie</string>
+    <string name="theme_algerie_sub">الأخضر والأبيض والأحمر</string>
+    <string name="theme_goldy_name">Goldy</string>
+    <string name="theme_goldy_sub">الذهبي الفاخر</string>
+    <string name="theme_spacial_name">Spacial</string>
+    <string name="theme_spacial_sub">الفضاء الخارجي</string>
+    <string name="player_engine_section_title">محرك التشغيل</string>
+    <string name="player_engine_active_decoder">النشط: %1$s • المفكك: %2$s</string>
+    <string name="decoder_desc_auto_ffmpeg">فيديو عتاد + صوت FFmpeg (تحويل تلقائي لـ IJK)</string>
+    <string name="decoder_desc_auto_hw">عتاد MediaCodec (تلقائي)</string>
+    <string name="decoder_desc_exo_hw">عتاد MediaCodec فقط</string>
+    <string name="decoder_desc_exo_ffmpeg">العتاد + إضافة الصوت FFmpeg</string>
+    <string name="decoder_desc_exo_ffmpeg_unavail">إضافة FFmpeg غير متوفرة</string>
+    <string name="decoder_desc_ijk">MediaCodec عتاد / FFmpeg 5.1 برمجي + OpenSSL 3</string>
+    <string name="decoder_desc_ijk_unavail">مكتبات IJK غير متوفرة</string>
+    <string name="ffmpeg_decoder_active">مفكك FFmpeg: نشط</string>
+    <string name="ffmpeg_decoder_unavail">مفكك FFmpeg: غير متاح</string>
+    <string name="ijk_engine_ready">محرك IJK: جاهز (TLS 1.3 + 16KB)</string>
+    <string name="ijk_engine_unavail">محرك IJK: غير متاح</string>
+    <string name="quad_exo_locked_note">يبقى العرض الرباعي مثبتاً على Media3 ExoPlayer لضمان الاستقرار.</string>
+    <string name="stream_epg_preferences">تفضيلات البث ودليل البرامج</string>
+    <string name="xtream_live_stream_format">صيغة البث المباشر Xtream</string>
+    <string name="epg_time_shift_hours">إزاحة وقت الدليل: %1$s ساعة</string>
+    <string name="parental_control">الرقابة الأبوية</string>
+    <string name="parental_pin_protected_desc">الرقابة الأبوية محمية برمز PIN. افتح القفل لتعديل الرمز أو التصنيفات المقفلة.</string>
+    <string name="enter_pin_manage_parental">أدخل رمز PIN لإدارة الرقابة الأبوية</string>
+    <string name="change_pin_btn">تغيير رمز PIN (4 أرقام)</string>
+    <string name="set_pin_btn">تعيين رمز PIN (4 أرقام)</string>
+    <string name="remove_pin_btn">إزالة الرمز</string>
+    <string name="auto_lock_adult_title">قفل تلقائي لتصنيفات +18</string>
+    <string name="auto_lock_adult_sub">حماية التصنيفات التي تحتوي على محتوى للبالغين تلقائياً</string>
+    <string name="hide_locked_title">إخفاء التصنيفات المقفلة</string>
+    <string name="hide_locked_sub">إخفاء التصنيفات المقفلة بالكامل بدلاً من إظهار رمز القفل</string>
+    <string name="relock_temp_unlocked_btn">إعادة قفل التصنيفات المفتوحة مؤقتاً</string>
+    <string name="lock_specific_categories">قفل تصنيفات محددة (%1$d)</string>
+    <string name="set_new_pin_title">تعيين رمز PIN جديد</string>
+    <string name="create_pin_title">إنشاء رمز الرقابة الأبوية</string>
+    <string name="choose_pin_subtitle">اختر رمزاً من 4 أرقام لحماية التصنيفات المقيدة.</string>
+    <string name="unlock_parental_title">فتح الرقابة الأبوية</string>
+    <string name="enter_current_pin_subtitle">أدخل رمز PIN الحالي المكون من 4 أرقام.</string>
+
+    <!-- Parental PIN Dialog -->
+    <string name="enter_pin_subtitle">أدخل رمز PIN المكون من 4 أرقام لفتح المحتوى المقيد.</string>
+    <string name="parental_lock_desc">قفل الرقابة الأبوية</string>
+    <string name="confirm_new_pin">تأكيد الرمز الجديد</string>
+    <string name="reenter_pin_confirm">أعد إدخال الرمز المكون من 4 أرقام للتأكيد.</string>
+    <string name="pins_mismatch_error">الرمزان غير متطابقين. حاول مرة أخرى.</string>
+    <string name="incorrect_pin_error">رمز PIN غير صحيح. حاول مرة أخرى.</string>
+
+    <!-- Playlists, Add Source, Account Info & Notifications -->
+    <string name="add_source">إضافة مصدر</string>
+    <string name="no_playlists_yet">لم تتم إضافة قوائم تشغيل بعد</string>
+    <string name="no_playlists_desc">أضف حساب Xtream Codes أو قائمة M3U/M3U8 لبدء المشاهدة.</string>
+    <string name="connect_xtream_m3u">ربط Xtream / M3U</string>
+    <string name="playlist_xtream_subtitle">Xtream • المستخدم: %1$s • الانتهاء: %2$s</string>
+    <string name="playlist_m3u_subtitle">%1$s • %2$s</string>
+    <string name="imported_m3u">ملف M3U مستورد</string>
+    <string name="delete_source">حذف المصدر</string>
+    <string name="connect_iptv_source">ربط مصدر IPTV</string>
+    <string name="xtream_codes_api">Xtream Codes API</string>
+    <string name="m3u_m3u8">M3U / M3U8</string>
+    <string name="playlist_name_hint_label">اسم القائمة (مثال: تلفاز المنزل)</string>
+    <string name="server_url_hint_label">رابط الخادم (مثال: http://panel.domain.com:8080)</string>
+    <string name="playlist_name_label">اسم القائمة</string>
+    <string name="m3u_url_tab">رابط M3U</string>
+    <string name="local_file_tab">ملف محلي</string>
+    <string name="paste_m3u_tab">لصق M3U</string>
+    <string name="m3u_url_label">رابط M3U / M3U8 (http://...)</string>
+    <string name="pick_m3u_prompt">المس لاختيار ملف .m3u أو .m3u8</string>
+    <string name="paste_m3u_label">ألصق محتوى قائمة #EXTM3U</string>
+    <string name="optional_epg_url_label">رابط دليل XMLTV اختياري (.xml / .xml.gz)</string>
+    <string name="validation_xtream_missing">يرجى إدخال رابط الخادم واسم المستخدم وكلمة المرور.</string>
+    <string name="validation_m3u_url_missing">يرجى إدخال رابط M3U صالح.</string>
+    <string name="validation_m3u_file_missing">يرجى اختيار ملف .m3u أو .m3u8.</string>
+    <string name="validation_m3u_text_invalid">يرجى لصق مدخلات M3U صالحة (#EXTINF + رابط البث).</string>
+    <string name="syncing_channels_categories">جاري مزامنة القنوات والتصنيفات...</string>
+    <string name="connect_load_channels">اتصال وتحميل القنوات</string>
+    <string name="no_active_source_connected">لا يوجد حساب Xtream Codes أو قائمة M3U متصلة حالياً.</string>
+    <string name="info_profile">الملف</string>
+    <string name="info_source_type">نوع المصدر</string>
+    <string name="info_status">الحالة</string>
+    <string name="info_expiration">تاريخ الانتهاء</string>
+    <string name="info_username">اسم المستخدم</string>
+    <string name="info_connections">الاتصالات</string>
+    <string name="info_server">الخادم</string>
+    <string name="info_catalog">المحتوى</string>
+    <string name="catalog_summary">%1$d مباشر • %2$d فيلم • %3$d مسلسل</string>
+    <string name="manage_playlists_accounts">إدارة القوائم والحسابات</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="source_type_xtream">Xtream Codes</string>
+    <string name="source_type_m3u_url">رابط M3U</string>
+    <string name="source_type_m3u_file">ملف M3U محلي</string>
+    <string name="source_type_m3u_text">M3U مخصص</string>
+    <string name="status_active">نشط</string>
+    <string name="status_m3u_active">M3U نشط</string>
+    <string name="alerts_epg_reminders">التنبيهات وتذكيرات الدليل</string>
+    <string name="epg_guide_status">حالة دليل البرامج</string>
+    <string name="epg_updated_rel">تم التحديث %1$s</string>
+    <string name="epg_not_synced">لم تتم مزامنة الدليل بعد</string>
+    <string name="pinned_reminders">تذكيرات البرامج المثبتة</string>
+    <string name="no_reminders_hint">لا توجد تذكيرات. المس أي برنامج قادم في دليل البرامج لضبط تذكير.</string>
+
+    <!-- Watchlist & History -->
+    <string name="watchlist_history_title">المفضلة والسجل والتذكيرات</string>
+    <string name="favorites_tab_count">المفضلة (%1$d)</string>
+    <string name="history_tab_count">السجل (%1$d)</string>
+    <string name="reminders_tab_count">التذكيرات (%1$d)</string>
+    <string name="no_favorites_desc">لا توجد مفضلة بعد. اضغط على أيقونة القلب على أي قناة أو فيلم أو مسلسل.</string>
+    <string name="no_history_desc">ستظهر هنا القنوات والأعمال التي شاهدتها مؤخراً.</string>
+    <string name="watched_rel_subtitle">تمت المشاهدة %1$s • %2$s</string>
+    <string name="no_epg_reminders_set">لا توجد تذكيرات برامج مضبوطة.</string>
+    <string name="remove_reminder">إزالة التذكير</string>
+
+    <!-- Media Detail Sheet -->
+    <string name="default_media_plot">جاهز للمشاهدة بدقة عالية عبر UNIVERSAL PLAYER.</string>
+    <string name="toggle_favorite">تبديل المفضلة</string>
+    <string name="season_format">الموسم %1$s</string>
+    <string name="play_episode_desc">تشغيل الحلقة</string>
+    <string name="episode_row_format">الحلقة %1$s: %2$s</string>
+    <string name="episode_fallback_title">الحلقة %1$s</string>
+
+    <!-- Intro Splash -->
+    <string name="skip_intro">تخطي المقدمة</string>
+
+    <!-- Screen Recording -->
+    <string name="rec_pill_format">تسجيل %1$s</string>
+    <string name="stop_recording_desc">إيقاف التسجيل</string>
+    <string name="screen_recording_subtitle_active">جاري التسجيل • %1$s</string>
+    <string name="screen_recording_subtitle_idle">سجّل القنوات أو العروض مباشرة من الشاشة</string>
+    <string name="stop_recording_btn">إيقاف التسجيل (%1$s)</string>
+    <string name="start_screen_recording_btn">بدء تسجيل الشاشة</string>
+    <string name="saved_recordings_count">التسجيلات المحفوظة (%1$d)</string>
+    <string name="no_recordings_desc">لا توجد تسجيلات بعد. تُحفظ المقاطع في Movies/UniversalPlayer.</string>
+    <string name="play_recording_desc">تشغيل التسجيل</string>
+    <string name="delete_recording_desc">حذف التسجيل</string>
+    <string name="recordings_category">التسجيلات</string>
+    <string name="rec_permission_denied">لم يتم منح إذن التقاط الشاشة.</string>
+    <string name="rec_projection_failed">تعذر تهيئة تسجيل الشاشة على هذا الجهاز.</string>
+    <string name="rec_mediastore_failed">تعذر إنشاء ملف الفيديو في وحدة التخزين.</string>
+    <string name="rec_fd_failed">تعذر فتح ملف الفيديو للكتابة.</string>
+    <string name="rec_unsupported">تسجيل الشاشة غير مدعوم على هذا الجهاز.</string>
+    <string name="rec_saved_message">تم حفظ التسجيل: %1$s</string>
+    <string name="rec_notif_channel_desc">يعرض حالة تسجيل شاشة UNIVERSAL PLAYER النشطة</string>
+    <string name="rec_notif_text">جاري تسجيل الشاشة...</string>
+    <string name="rec_default_filename">Recording.mp4</string>
+
+    <!-- ViewModel & Repository Messages -->
+    <string name="msg_pin_saved">تم حفظ وتفعيل رمز الرقابة الأبوية.</string>
+    <string name="msg_pin_removed">تمت إزالة رمز الرقابة الأبوية.</string>
+    <string name="msg_live_format_updated">تم ضبط صيغة البث المباشر على .%1$s. حدّث البث المباشر للتطبيق.</string>
+    <string name="msg_theme_applied">تم تطبيق المظهر: %1$s</string>
+    <string name="msg_player_engine_set">محرك التشغيل: %1$s</string>
+    <string name="msg_logged_out">تم تسجيل الخروج بنجاح.</string>
+    <string name="msg_xtream_connecting">جاري الاتصال والتحقق من حساب Xtream...</string>
+    <string name="msg_xtream_connected">تم الاتصال بـ %1$s</string>
+    <string name="msg_xtream_synced">تمت مزامنة Xtream Codes: %1$s</string>
+    <string name="msg_xtream_failed">فشل الاتصال بخادم Xtream.</string>
+    <string name="msg_m3u_downloading">جاري تنزيل قائمة M3U...</string>
+    <string name="msg_m3u_loaded_status">تم تحميل M3U: %1$s</string>
+    <string name="msg_m3u_loaded_toast">تم تحميل M3U: %1$s</string>
+    <string name="msg_m3u_url_failed">فشل تحميل رابط M3U.</string>
+    <string name="msg_m3u_reading_file">جاري قراءة ملف M3U المحلي...</string>
+    <string name="msg_m3u_imported_status">تم استيراد %1$s</string>
+    <string name="msg_m3u_imported_toast">تم استيراد M3U المحلي: %1$s</string>
+    <string name="msg_m3u_file_failed">فشل استيراد ملف M3U.</string>
+    <string name="msg_m3u_parsing_text">جاري تحليل نص قائمة M3U...</string>
+    <string name="msg_playlist_imported_toast">تم استيراد القائمة: %1$s</string>
+    <string name="msg_m3u_text_failed">تعذر تحليل نص M3U.</string>
+    <string name="msg_no_active_playlist">لا توجد قائمة نشطة. أضف حساب Xtream أو قائمة M3U أولاً.</string>
+    <string name="msg_refreshing_type">جاري تحديث %1$s...</string>
+    <string name="msg_updated_type">تم تحديث %1$s.</string>
+    <string name="msg_refreshed_type">تم تحديث %1$s بنجاح.</string>
+    <string name="msg_refresh_failed">فشل التحديث.</string>
+    <string name="msg_connect_before_epg">اربط قائمة تشغيل قبل مزامنة دليل البرامج.</string>
+    <string name="msg_syncing_epg">جاري مزامنة دليل البرامج XMLTV...</string>
+    <string name="msg_synced_epg_count">تمت مزامنة %1$d برنامج.</string>
+    <string name="msg_epg_updated_toast">تم تحديث الدليل (%1$d برنامج).</string>
+    <string name="msg_epg_failed">فشلت مزامنة دليل البرامج.</string>
+    <string name="msg_reminder_set">تم ضبط تذكير لـ %1$s</string>
+
+    <string name="err_invalid_credentials">اسم المستخدم أو كلمة المرور غير صحيحة.</string>
+    <string name="err_server_http">خطأ من الخادم (HTTP %1$d).</string>
+    <string name="err_network_unreachable">تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.</string>
+    <string name="err_account_inactive">الحساب غير مفعل أو منتهي الصلاحية (%1$s).</string>
+    <string name="err_xtream_empty_catalog">لم يُرجع خادم Xtream أي قنوات أو أفلام أو مسلسلات.</string>
+    <string name="err_m3u_http">HTTP %1$d: تعذر جلب قائمة M3U.</string>
+    <string name="err_m3u_empty_body">استجابة فارغة من رابط M3U.</string>
+    <string name="err_m3u_open_file">تعذر فتح ملف M3U المحدد.</string>
+    <string name="err_m3u_no_channels">لا توجد قنوات قابلة للتشغيل في قائمة M3U هذه.</string>
+    <string name="err_m3u_refresh_http">HTTP %1$d أثناء تحديث M3U.</string>
+    <string name="err_invalid_xtream_url">رابط خادم Xtream غير صالح: %1$s</string>
+    <string name="err_live_http">HTTP %1$d أثناء تحميل البث المباشر.</string>
+    <string name="err_live_empty">استجابة البث المباشر فارغة.</string>
+    <string name="err_epg_no_url">لم يتم إعداد رابط دليل XMLTV لهذه القائمة.</string>
+    <string name="err_epg_http">HTTP %1$d أثناء تنزيل دليل XMLTV.</string>
+    <string name="err_epg_empty">استجابة دليل البرامج فارغة.</string>
+
+    <string name="progress_loading_live_tv">جاري تحميل القنوات المباشرة...</string>
+    <string name="progress_loading_movies">جاري تحميل الأفلام...</string>
+    <string name="progress_loading_series">جاري تحميل المسلسلات...</string>
+    <string name="progress_loading_playlist_count">جاري تحميل القائمة (%1$d قناة)...</string>
+    <string name="progress_refreshing_playlist_count">جاري تحديث القائمة (%1$d عنصر)...</string>
+    <string name="progress_loading_live_count">جاري تحميل القنوات (%1$d قناة)...</string>
+    <string name="progress_loading_movies_count">جاري تحميل الأفلام (%1$d فيلم)...</string>
+    <string name="progress_loading_series_count">جاري تحميل المسلسلات (%1$d مسلسل)...</string>
+
+    <string name="default_cat_live">تصنيف مباشر</string>
+    <string name="default_cat_movies">أفلام</string>
+    <string name="default_cat_series">مسلسلات</string>
+    <string name="default_playlist_m3u">قائمة M3U</string>
+    <string name="default_playlist_local_m3u">M3U محلي</string>
+    <string name="default_playlist_custom_m3u">M3U مخصص</string>
+
+    <!-- Player Engine Errors -->
+    <string name="err_stream_url_empty">رابط البث فارغ لهذه القناة.</string>
+    <string name="err_behind_live_window">تأخر البث المباشر عن الحافة الحية. جاري إعادة المزامنة...</string>
+    <string name="err_network_timeout">انتهت مهلة الشبكة أو تعذر الوصول إلى خادم IPTV.</string>
+    <string name="err_bad_http_status">رفض الخادم البث (خطأ HTTP أو انتهت صلاحية الجلسة).</string>
+    <string name="err_stream_interrupted">انقطع اتصال البث.</string>
+    <string name="err_decoder_failed">فشل مفكك الترميز أو الصوت/الفيديو في هذا البث.</string>
+    <string name="err_container_unsupported">صيغة بث غير مدعومة أو غير صالحة (.m3u8 / .ts).</string>
+    <string name="err_playback_unknown">تعذر تشغيل البث. تحقق من الشبكة أو صيغة البث.</string>
+    <string name="err_ijk_libs_unavailable">مكتبات IJK الأصلية غير متوفرة لمعمارية هذا الجهاز.</string>
+    <string name="err_ijk_init_failed">فشل تشغيل مشغل IJK: %1$s</string>
+    <string name="err_ijk_open_uri">تعذر فتح رابط البث عبر IJK.</string>
+    <string name="err_ijk_network_timeout">انتهت مهلة شبكة IJK أو انقطع الاتصال (%1$d / %2$d).</string>
+    <string name="err_ijk_malformed">حزمة أو بيان بث غير صالح (%1$d / %2$d).</string>
+    <string name="err_ijk_unsupported">ترميز فيديو أو صوت غير مدعوم في IJK (%1$d / %2$d).</string>
+    <string name="err_ijk_unknown">فشل مشغل IJK في تشغيل البث (%1$d / %2$d).</string>
+</resources>

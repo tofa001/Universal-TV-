@@ -3,6 +3,7 @@ package com.example.data.repository
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
@@ -146,30 +147,30 @@ class IptvRepository(
             val normalizedUrl = NetworkClientFactory.normalizeBaseUrl(serverUrl)
             val cleanUser = username.trim()
             val cleanPass = password.trim()
-            onProgress("Connecting & verifying Xtream account...")
+            onProgress(context.getString(R.string.msg_xtream_connecting))
 
             val api = NetworkClientFactory.createXtreamService(normalizedUrl)
             val auth = try {
                 api.authenticate(cleanUser, cleanPass)
             } catch (httpErr: HttpException) {
                 if (httpErr.code() == 401 || httpErr.code() == 403 || httpErr.code() == 404) {
-                    throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+                    throw IllegalStateException(context.getString(R.string.err_invalid_credentials))
                 }
-                throw IllegalStateException("خطأ من الخادم (HTTP ${httpErr.code()}).")
+                throw IllegalStateException(context.getString(R.string.err_server_http, httpErr.code()))
             } catch (_: IOException) {
-                throw IllegalStateException("تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت.")
+                throw IllegalStateException(context.getString(R.string.err_network_unreachable))
             }
 
             val userInfo = auth.userInfo
-                ?: throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+                ?: throw IllegalStateException(context.getString(R.string.err_invalid_credentials))
             if (userInfo.auth == "0" || userInfo.auth.equals("false", ignoreCase = true) || userInfo.username.isBlank()) {
-                throw IllegalStateException("اسم المستخدم أو كلمة المرور غير صحيحة.")
+                throw IllegalStateException(context.getString(R.string.err_invalid_credentials))
             }
             if (userInfo.status.equals("Disabled", ignoreCase = true) ||
                 userInfo.status.equals("Banned", ignoreCase = true) ||
                 userInfo.status.equals("Expired", ignoreCase = true)
             ) {
-                throw IllegalStateException("الحساب غير مفعل أو منتهي الصلاحية (${userInfo.status}).")
+                throw IllegalStateException(context.getString(R.string.err_account_inactive, userInfo.status))
             }
 
             val expSec = userInfo.expDate.toLongOrNull()
@@ -198,24 +199,24 @@ class IptvRepository(
 
             // Process catalogs sequentially with streaming JSON so low-RAM TVs never freeze or OOM
             var firstError: Throwable? = null
-            onProgress("Loading Live TV channels...")
+            onProgress(context.getString(R.string.progress_loading_live_tv))
             val liveCount = runCatching { syncXtreamLiveInternal(savedSource, liveFormat, onProgress) }
                 .onFailure { firstError = it }
                 .getOrDefault(0)
 
-            onProgress("Loading Movies...")
+            onProgress(context.getString(R.string.progress_loading_movies))
             val vodCount = runCatching { syncXtreamMoviesInternal(savedSource, onProgress) }
                 .onFailure { if (firstError == null) firstError = it }
                 .getOrDefault(0)
 
-            onProgress("Loading Series...")
+            onProgress(context.getString(R.string.progress_loading_series))
             val seriesCount = runCatching { syncXtreamSeriesInternal(savedSource, onProgress) }
                 .onFailure { if (firstError == null) firstError = it }
                 .getOrDefault(0)
 
             if (liveCount == 0 && vodCount == 0 && seriesCount == 0) {
                 dao.deleteSourceCompletely(insertedId)
-                throw firstError ?: IllegalStateException("No channels, movies, or series returned by this Xtream server.")
+                throw firstError ?: IllegalStateException(context.getString(R.string.err_xtream_empty_catalog))
             }
 
             dao.setActiveSource(insertedId)
@@ -231,15 +232,15 @@ class IptvRepository(
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
             val trimmedUrl = m3uUrl.trim()
-            onProgress("Downloading M3U playlist...")
+            onProgress(context.getString(R.string.msg_m3u_downloading))
             val request = Request.Builder().url(trimmedUrl).build()
             NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    throw IllegalStateException("HTTP ${response.code}: Unable to fetch M3U playlist.")
+                    throw IllegalStateException(context.getString(R.string.err_m3u_http, response.code))
                 }
-                val body = response.body ?: throw IllegalStateException("Empty response from M3U URL.")
+                val body = response.body ?: throw IllegalStateException(context.getString(R.string.err_m3u_empty_body))
                 saveStreamingM3u(
-                    name = playlistName.ifBlank { "M3U Playlist" },
+                    name = playlistName.ifBlank { context.getString(R.string.default_playlist_m3u) },
                     sourceType = SourceType.M3U_URL,
                     m3uUrl = trimmedUrl,
                     customEpgUrl = customEpgUrl.trim(),
@@ -257,12 +258,12 @@ class IptvRepository(
         onProgress: (String) -> Unit = {}
     ): Result<PlaylistSourceEntity> = withContext(Dispatchers.IO) {
         runCatching {
-            onProgress("Importing local M3U file...")
+            onProgress(context.getString(R.string.msg_m3u_reading_file))
             val stream = context.contentResolver.openInputStream(uri)
-                ?: throw IllegalStateException("Could not open selected M3U file.")
+                ?: throw IllegalStateException(context.getString(R.string.err_m3u_open_file))
             stream.use { input ->
                 saveStreamingM3u(
-                    name = playlistName.ifBlank { "Local M3U" },
+                    name = playlistName.ifBlank { context.getString(R.string.default_playlist_local_m3u) },
                     sourceType = SourceType.M3U_FILE,
                     m3uUrl = uri.toString(),
                     customEpgUrl = customEpgUrl.trim(),
@@ -282,7 +283,7 @@ class IptvRepository(
         runCatching {
             ByteArrayInputStream(rawM3uText.toByteArray(Charsets.UTF_8)).use { input ->
                 saveStreamingM3u(
-                    name = playlistName.ifBlank { "Custom M3U" },
+                    name = playlistName.ifBlank { context.getString(R.string.default_playlist_custom_m3u) },
                     sourceType = SourceType.M3U_TEXT,
                     m3uUrl = "",
                     customEpgUrl = customEpgUrl.trim(),
@@ -330,13 +331,13 @@ class IptvRepository(
                     dao.insertChannels(batch)
                     totalChannels += batch.size
                     if (totalChannels % 1500 == 0 || totalChannels <= 500) {
-                        onProgress("Loading playlist ($totalChannels channels)...")
+                        onProgress(context.getString(R.string.progress_loading_playlist_count, totalChannels))
                     }
                 }
             )
             if (totalChannels == 0) {
                 dao.deleteSourceCompletely(sourceId)
-                throw IllegalStateException("No playable channels found in this M3U playlist.")
+                throw IllegalStateException(context.getString(R.string.err_m3u_no_channels))
             }
 
             if (categories.isNotEmpty()) {
@@ -371,13 +372,13 @@ class IptvRepository(
                 }
                 SourceType.M3U_URL -> {
                     if (source.m3uUrl.isNotBlank()) {
-                        onProgress("Downloading M3U playlist...")
+                        onProgress(context.getString(R.string.msg_m3u_downloading))
                         val request = Request.Builder().url(source.m3uUrl).build()
                         NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
                             if (!response.isSuccessful) {
-                                throw IllegalStateException("HTTP ${response.code} refreshing M3U.")
+                                throw IllegalStateException(context.getString(R.string.err_m3u_refresh_http, response.code))
                             }
-                            val body = response.body ?: throw IllegalStateException("Empty M3U response.")
+                            val body = response.body ?: throw IllegalStateException(context.getString(R.string.err_m3u_empty_body))
                             val favIds = dao.getFavoriteIds(source.id).toHashSet()
                             val categories = ArrayList<CategoryEntity>(64)
 
@@ -394,7 +395,7 @@ class IptvRepository(
                                 onChannelBatch = { batch ->
                                     dao.insertChannels(batch)
                                     total += batch.size
-                                    onProgress("Refreshing playlist ($total items)...")
+                                    onProgress(context.getString(R.string.progress_refreshing_playlist_count, total))
                                 }
                             )
                             if (categories.isNotEmpty()) {
@@ -427,7 +428,7 @@ class IptvRepository(
 
     private fun buildXtreamActionUrl(source: PlaylistSourceEntity, action: String): String {
         val base = "${source.serverUrl}player_api.php".toHttpUrlOrNull()
-            ?: throw IllegalArgumentException("Invalid Xtream server URL: ${source.serverUrl}")
+            ?: throw IllegalArgumentException(context.getString(R.string.err_invalid_xtream_url, source.serverUrl))
         return base.newBuilder()
             .addQueryParameter("username", source.username)
             .addQueryParameter("password", source.password)
@@ -457,7 +458,7 @@ class IptvRepository(
     ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
         val categories = runCatching {
-            fetchXtreamCategories(source, "get_live_categories", ContentType.LIVE, "Live Category")
+            fetchXtreamCategories(source, "get_live_categories", ContentType.LIVE, context.getString(R.string.default_cat_live))
         }.getOrDefault(emptyList())
         val catNameById = categories.associate { it.categoryId to it.name }
 
@@ -465,9 +466,9 @@ class IptvRepository(
         var insertedCount = 0
         NetworkClientFactory.sharedOkHttpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IllegalStateException("HTTP ${resp.code} loading Live TV.")
+                throw IllegalStateException(context.getString(R.string.err_live_http, resp.code))
             }
-            val body = resp.body ?: throw IllegalStateException("Empty Live TV response.")
+            val body = resp.body ?: throw IllegalStateException(context.getString(R.string.err_live_empty))
             dao.deleteCategoriesByType(source.id, ContentType.LIVE)
             dao.deleteChannelsByType(source.id, ContentType.LIVE)
             if (categories.isNotEmpty()) {
@@ -486,7 +487,7 @@ class IptvRepository(
                 dao.insertChannels(batch)
                 running += batch.size
                 if (running % 1500 == 0 || running <= 500) {
-                    onProgress("Loading Live TV ($running channels)...")
+                    onProgress(context.getString(R.string.progress_loading_live_count, running))
                 }
             }
         }
@@ -502,7 +503,7 @@ class IptvRepository(
     ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
         val categories = runCatching {
-            fetchXtreamCategories(source, "get_vod_categories", ContentType.MOVIE, "Movies")
+            fetchXtreamCategories(source, "get_vod_categories", ContentType.MOVIE, context.getString(R.string.default_cat_movies))
         }.getOrDefault(emptyList())
         val catNameById = categories.associate { it.categoryId to it.name }
 
@@ -528,7 +529,7 @@ class IptvRepository(
                 dao.insertChannels(batch)
                 running += batch.size
                 if (running % 1500 == 0 || running <= 500) {
-                    onProgress("Loading Movies ($running titles)...")
+                    onProgress(context.getString(R.string.progress_loading_movies_count, running))
                 }
             }
         }
@@ -544,7 +545,7 @@ class IptvRepository(
     ): Int {
         val favIds = dao.getFavoriteIds(source.id).toHashSet()
         val categories = runCatching {
-            fetchXtreamCategories(source, "get_series_categories", ContentType.SERIES, "Series")
+            fetchXtreamCategories(source, "get_series_categories", ContentType.SERIES, context.getString(R.string.default_cat_series))
         }.getOrDefault(emptyList())
         val catNameById = categories.associate { it.categoryId to it.name }
 
@@ -570,7 +571,7 @@ class IptvRepository(
                 dao.insertChannels(batch)
                 running += batch.size
                 if (running % 1500 == 0 || running <= 500) {
-                    onProgress("Loading Series ($running shows)...")
+                    onProgress(context.getString(R.string.progress_loading_series_count, running))
                 }
             }
         }
@@ -611,14 +612,14 @@ class IptvRepository(
             runCatching {
                 val url = (overrideUrl ?: source.epgUrl).trim()
                 if (url.isBlank()) {
-                    throw IllegalStateException("No XMLTV EPG URL configured for this playlist.")
+                    throw IllegalStateException(context.getString(R.string.err_epg_no_url))
                 }
                 val request = Request.Builder().url(url).build()
                 NetworkClientFactory.sharedOkHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        throw IllegalStateException("HTTP ${response.code} downloading EPG XMLTV.")
+                        throw IllegalStateException(context.getString(R.string.err_epg_http, response.code))
                     }
-                    val body = response.body ?: throw IllegalStateException("Empty EPG response.")
+                    val body = response.body ?: throw IllegalStateException(context.getString(R.string.err_epg_empty))
                     val programs = body.byteStream().use { stream ->
                         XmltvParser.parse(source.id, stream)
                     }

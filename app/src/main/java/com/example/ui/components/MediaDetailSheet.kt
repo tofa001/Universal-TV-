@@ -48,12 +48,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
 import com.example.data.remote.XtreamEpisodeDto
@@ -150,7 +152,7 @@ fun MediaDetailDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(onClick = onDismiss) {
-                                Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                             }
                         }
 
@@ -158,12 +160,18 @@ fun MediaDetailDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
+                            val typeFallback = when (item.contentType) {
+                                ContentType.LIVE -> stringResource(R.string.live_tv)
+                                ContentType.MOVIE -> stringResource(R.string.movies)
+                                ContentType.SERIES -> stringResource(R.string.series)
+                                else -> item.contentType
+                            }
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
                                 color = if (item.contentType == ContentType.MOVIE) MoviesCrimson else SeriesAmber
                             ) {
                                 Text(
-                                    text = item.categoryName.ifBlank { item.contentType },
+                                    text = item.categoryName.ifBlank { typeFallback },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = TextPrimary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -184,7 +192,7 @@ fun MediaDetailDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         val plotText = state.vodInfo?.plot?.ifBlank { null }
                             ?: state.seriesInfo?.info?.plot?.ifBlank { null }
-                            ?: item.plot.ifBlank { "Ready to stream in high definition on UNIVERSAL PLAYER." }
+                            ?: item.plot.ifBlank { stringResource(R.string.default_media_plot) }
                         Text(
                             text = plotText,
                             style = MaterialTheme.typography.bodyMedium,
@@ -213,7 +221,7 @@ fun MediaDetailDialog(
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Watch Now", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.watch_now), fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -227,7 +235,7 @@ fun MediaDetailDialog(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                contentDescription = "Toggle Favorite",
+                                contentDescription = stringResource(R.string.toggle_favorite),
                                 tint = if (item.isFavorite) LockRose else TextSecondary
                             )
                         }
@@ -254,7 +262,7 @@ fun MediaDetailDialog(
                                 FilterChip(
                                     selected = selectedSeason == sKey,
                                     onClick = { selectedSeason = sKey },
-                                    label = { Text("Season $sKey") },
+                                    label = { Text(stringResource(R.string.season_format, sKey)) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = SeriesAmber,
                                         selectedLabelColor = TextPrimary,
@@ -286,12 +294,16 @@ fun MediaDetailDialog(
                                     ) {
                                         Icon(
                                             Icons.Filled.PlayArrow,
-                                            contentDescription = "Play Episode",
+                                            contentDescription = stringResource(R.string.play_episode_desc),
                                             tint = ElectricCyan
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Text(
-                                            text = "Ep ${ep.episodeNum}: ${ep.title.ifBlank { "Episode ${ep.episodeNum}" }}",
+                                            text = stringResource(
+                                                R.string.episode_row_format,
+                                                ep.episodeNum.toString(),
+                                                ep.title.ifBlank { stringResource(R.string.episode_fallback_title, ep.episodeNum.toString()) }
+                                            ),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = TextPrimary,
                                             maxLines = 1,

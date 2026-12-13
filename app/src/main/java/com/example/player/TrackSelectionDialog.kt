@@ -50,9 +50,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.components.tvFocusHighlight
 import com.example.ui.theme.BroadcastBlue
 import com.example.ui.theme.ElectricCyan
@@ -125,7 +127,7 @@ fun TrackSelectionDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Audio, Subtitles & Decoder",
+                            text = stringResource(R.string.track_dialog_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = TextPrimary
                         )
@@ -137,7 +139,7 @@ fun TrackSelectionDialog(
                             .tvFocusHighlight(RoundedCornerShape(50), ElectricCyan)
                             .testTag("track_dialog_close_button")
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
 
@@ -178,7 +180,11 @@ fun TrackSelectionDialog(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Player Engine${if (state.didFailoverToIjk) " • Auto Failover Active" else ""}",
+                            text = if (state.didFailoverToIjk) {
+                                "${stringResource(R.string.player_engine_label)} • ${stringResource(R.string.auto_failover_active)}"
+                            } else {
+                                stringResource(R.string.player_engine_label)
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (state.didFailoverToIjk) SeriesAmber else TextSecondary
                         )
@@ -196,7 +202,7 @@ fun TrackSelectionDialog(
                                     onClick = { onSelectEngineMode(mode) },
                                     label = {
                                         Text(
-                                            text = mode.shortLabel,
+                                            text = mode.localizedShortLabel(),
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                     },
@@ -215,7 +221,7 @@ fun TrackSelectionDialog(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Decoder Priority",
+                            text = stringResource(R.string.decoder_priority),
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary
                         )
@@ -232,7 +238,7 @@ fun TrackSelectionDialog(
                                     onClick = { onSelectDecoderPreference(pref) },
                                     label = {
                                         Text(
-                                            text = pref.label,
+                                            text = pref.localizedLabel(),
                                             style = MaterialTheme.typography.labelMedium
                                         )
                                     },
@@ -276,7 +282,7 @@ fun TrackSelectionDialog(
                             Icon(Icons.Filled.Audiotrack, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Audio (${state.audioTracks.size})",
+                                text = stringResource(R.string.audio_tab_count, state.audioTracks.size),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = TextPrimary
                             )
@@ -302,7 +308,7 @@ fun TrackSelectionDialog(
                             Icon(Icons.Filled.ClosedCaption, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Subtitles (${state.subtitleTracks.size})",
+                                text = stringResource(R.string.subtitles_tab_count, state.subtitleTracks.size),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = TextPrimary
                             )
@@ -326,7 +332,7 @@ fun TrackSelectionDialog(
                         if (state.audioTracks.isEmpty()) {
                             item {
                                 Text(
-                                    text = "No alternate audio tracks detected for this stream yet.",
+                                    text = stringResource(R.string.no_audio_tracks),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     modifier = Modifier.padding(vertical = 18.dp)
@@ -336,7 +342,7 @@ fun TrackSelectionDialog(
                             items(state.audioTracks, key = { it.id }) { track ->
                                 TrackRowItem(
                                     title = track.displayTitle,
-                                    subtitle = if (track.isSupported) "Supported" else "Hardware unsupported — FFmpeg fallback active",
+                                    subtitle = if (track.isSupported) stringResource(R.string.track_supported) else stringResource(R.string.track_hw_unsupported_ffmpeg),
                                     isSelected = track.isSelected,
                                     isSupported = track.isSupported,
                                     onClick = { onSelectAudio(track) }
@@ -346,8 +352,8 @@ fun TrackSelectionDialog(
                     } else {
                         item {
                             TrackRowItem(
-                                title = "Off (Disable Subtitles)",
-                                subtitle = "Hide all subtitle and closed-caption tracks",
+                                title = stringResource(R.string.subtitles_off_title),
+                                subtitle = stringResource(R.string.subtitles_off_subtitle),
                                 isSelected = state.subtitlesDisabled,
                                 isSupported = true,
                                 onClick = { onSelectSubtitle(null) }
@@ -356,7 +362,7 @@ fun TrackSelectionDialog(
                         if (state.subtitleTracks.isEmpty()) {
                             item {
                                 Text(
-                                    text = "No embedded subtitle tracks in this stream.",
+                                    text = stringResource(R.string.no_subtitle_tracks),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary,
                                     modifier = Modifier.padding(vertical = 12.dp)
@@ -366,7 +372,7 @@ fun TrackSelectionDialog(
                             items(state.subtitleTracks, key = { it.id }) { track ->
                                 TrackRowItem(
                                     title = track.displayTitle,
-                                    subtitle = if (track.isSupported) "Embedded subtitle" else "Unsupported subtitle format",
+                                    subtitle = if (track.isSupported) stringResource(R.string.subtitle_embedded) else stringResource(R.string.subtitle_unsupported),
                                     isSelected = track.isSelected && !state.subtitlesDisabled,
                                     isSupported = track.isSupported,
                                     onClick = { onSelectSubtitle(track) }
@@ -424,7 +430,7 @@ private fun TrackRowItem(
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.selected),
                     tint = LiveEmerald
                 )
             }

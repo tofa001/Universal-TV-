@@ -43,11 +43,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.ChannelEntity
+import com.example.data.local.ContentType
 import com.example.data.local.ProgramReminderEntity
 import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.formatRelativeTime
@@ -74,8 +78,9 @@ fun WatchlistHistoryScreen(
     onToggleFavorite: (ChannelEntity) -> Unit,
     onDeleteReminder: (Long) -> Unit
 ) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
-    val timeFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.US) }
+    val timeFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()) }
 
     BroadcastBackground {
         Column(
@@ -95,11 +100,11 @@ fun WatchlistHistoryScreen(
                     onClick = onBack,
                     modifier = Modifier.testTag("history_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 Icon(Icons.Filled.Videocam, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Favorites, History & Reminders", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                Text(stringResource(R.string.watchlist_history_title), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
             }
 
             TabRow(
@@ -111,19 +116,19 @@ fun WatchlistHistoryScreen(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Favorites (${favorites.size})") },
+                    text = { Text(stringResource(R.string.favorites_tab_count, favorites.size)) },
                     icon = { Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("History (${history.size})") },
+                    text = { Text(stringResource(R.string.history_tab_count, history.size)) },
                     icon = { Icon(Icons.Filled.History, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
                 Tab(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
-                    text = { Text("Reminders (${reminders.size})") },
+                    text = { Text(stringResource(R.string.reminders_tab_count, reminders.size)) },
                     icon = { Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 )
             }
@@ -133,22 +138,40 @@ fun WatchlistHistoryScreen(
             when (selectedTab) {
                 0 -> ChannelSavedList(
                     items = favorites,
-                    emptyText = "No favorites yet. Tap the heart icon on any channel, movie, or series.",
-                    subtitleProvider = { "${it.contentType} • ${it.categoryName}" },
+                    emptyText = stringResource(R.string.no_favorites_desc),
+                    subtitleProvider = { ch ->
+                        val typeLabel = when (ch.contentType) {
+                            ContentType.MOVIE -> context.getString(R.string.movies)
+                            ContentType.SERIES -> context.getString(R.string.series)
+                            else -> context.getString(R.string.live_tv)
+                        }
+                        "$typeLabel • ${ch.categoryName}"
+                    },
                     onSelect = onSelectChannel,
                     onRemoveFavorite = onToggleFavorite
                 )
                 1 -> ChannelSavedList(
                     items = history,
-                    emptyText = "Your recently watched channels and VOD titles will appear here.",
-                    subtitleProvider = { "Watched ${formatRelativeTime(it.lastWatchedAt)} • ${it.contentType}" },
+                    emptyText = stringResource(R.string.no_history_desc),
+                    subtitleProvider = { ch ->
+                        val typeLabel = when (ch.contentType) {
+                            ContentType.MOVIE -> context.getString(R.string.movies)
+                            ContentType.SERIES -> context.getString(R.string.series)
+                            else -> context.getString(R.string.live_tv)
+                        }
+                        context.getString(
+                            R.string.watched_rel_subtitle,
+                            formatRelativeTime(context, ch.lastWatchedAt),
+                            typeLabel
+                        )
+                    },
                     onSelect = onSelectChannel,
                     onRemoveFavorite = null
                 )
                 else -> {
                     if (reminders.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("No EPG program reminders set.", style = MaterialTheme.typography.bodyLarge, color = TextMuted)
+                            Text(stringResource(R.string.no_epg_reminders_set), style = MaterialTheme.typography.bodyLarge, color = TextMuted)
                         }
                     } else {
                         LazyColumn(
@@ -177,7 +200,7 @@ fun WatchlistHistoryScreen(
                                             )
                                         }
                                         IconButton(onClick = { onDeleteReminder(rem.id) }) {
-                                            Icon(Icons.Filled.Close, contentDescription = "Remove Reminder", tint = TextMuted)
+                                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_reminder), tint = TextMuted)
                                         }
                                     }
                                 }
@@ -247,10 +270,10 @@ private fun ChannelSavedList(
                     }
                     if (onRemoveFavorite != null) {
                         IconButton(onClick = { onRemoveFavorite(ch) }) {
-                            Icon(Icons.Filled.Favorite, contentDescription = "Unfavorite", tint = LockRose)
+                            Icon(Icons.Filled.Favorite, contentDescription = stringResource(R.string.unfavorite), tint = LockRose)
                         }
                     }
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Play", tint = ElectricCyan)
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.play), tint = ElectricCyan)
                 }
             }
         }

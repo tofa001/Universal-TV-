@@ -94,6 +94,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,6 +107,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
@@ -295,9 +297,9 @@ fun VideoPlayerScreen(
         else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
     val aspectLabel = when (aspectMode % 3) {
-        1 -> "FILL"
-        2 -> "ZOOM"
-        else -> "FIT"
+        1 -> stringResource(R.string.aspect_fill)
+        2 -> stringResource(R.string.aspect_zoom)
+        else -> stringResource(R.string.aspect_fit)
     }
 
     val nowProgram = remember(epgForChannel) {
@@ -318,10 +320,12 @@ fun VideoPlayerScreen(
         sourceChannels.firstOrNull { it.id == channel.id } ?: channel
     }
 
-    val bouquets = remember(overlayCategories) {
+    val favoriteBouquetTitle = stringResource(R.string.bouquet_favorite)
+    val allBouquetTitle = stringResource(R.string.bouquet_all)
+    val bouquets = remember(overlayCategories, favoriteBouquetTitle, allBouquetTitle) {
         buildList {
-            add(BouquetItem(id = BOUQUET_FAVORITE, numberLabel = "01", title = "Favorite"))
-            add(BouquetItem(id = BOUQUET_ALL, numberLabel = "02", title = "All Channels"))
+            add(BouquetItem(id = BOUQUET_FAVORITE, numberLabel = "01", title = favoriteBouquetTitle))
+            add(BouquetItem(id = BOUQUET_ALL, numberLabel = "02", title = allBouquetTitle))
             overlayCategories.forEachIndexed { idx, cat ->
                 add(
                     BouquetItem(
@@ -558,7 +562,7 @@ fun VideoPlayerScreen(
                         border = BorderStroke(1.dp, ElectricCyan.copy(alpha = 0.6f))
                     ) {
                         Text(
-                            text = "Reconnecting (${engineState.retryAttempt}/${engineState.maxRetryAttempts})...",
+                            text = stringResource(R.string.reconnecting_format, engineState.retryAttempt, engineState.maxRetryAttempts),
                             style = MaterialTheme.typography.labelMedium,
                             color = ElectricCyan,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
@@ -647,7 +651,7 @@ fun VideoPlayerScreen(
                     modifier = Modifier.padding(22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Stream Playback Error", style = MaterialTheme.typography.titleLarge, color = LockRose)
+                    Text(stringResource(R.string.stream_playback_error), style = MaterialTheme.typography.titleLarge, color = LockRose)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = playerError.orEmpty(),
@@ -662,13 +666,13 @@ fun VideoPlayerScreen(
                         ) {
                             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Retry Stream")
+                            Text(stringResource(R.string.retry_stream))
                         }
                         Button(
                             onClick = onBack,
                             colors = ButtonDefaults.buttonColors(containerColor = NavySurfaceElevated)
                         ) {
-                            Text("Back")
+                            Text(stringResource(R.string.back))
                         }
                     }
                 }
@@ -691,9 +695,9 @@ fun VideoPlayerScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Filled.Lock, contentDescription = "Unlock", tint = ElectricCyan)
+                    Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.unlock), tint = ElectricCyan)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Screen Locked • Tap to Unlock", color = TextPrimary, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.screen_locked_tap_unlock), color = TextPrimary, style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -735,7 +739,7 @@ fun VideoPlayerScreen(
                             .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                             .testTag("player_back_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                     }
 
                     if (liveChannelRecord.logoUrl.isNotBlank()) {
@@ -766,8 +770,14 @@ fun VideoPlayerScreen(
                                 shape = RoundedCornerShape(6.dp),
                                 color = if (isLive) LiveEmerald else SeriesAmber
                             ) {
+                                val badgeText = when {
+                                    isLive -> stringResource(R.string.live_badge)
+                                    liveChannelRecord.contentType == ContentType.MOVIE -> stringResource(R.string.movies)
+                                    liveChannelRecord.contentType == ContentType.SERIES -> stringResource(R.string.series)
+                                    else -> stringResource(R.string.live_tv)
+                                }
                                 Text(
-                                    text = if (isLive) "LIVE" else liveChannelRecord.contentType,
+                                    text = badgeText,
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = Color(0xFF050B1C),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -805,7 +815,7 @@ fun VideoPlayerScreen(
                                 color = NavySurfaceElevated
                             ) {
                                 val decoderLabel = if (engineState.engineLabel.contains("IJK", ignoreCase = true)) {
-                                    if (engineState.isHardwareVideo) "MediaCodec HW" else "FFmpeg SW"
+                                    stringResource(if (engineState.isHardwareVideo) R.string.decoder_hw_mediacodec else R.string.decoder_sw_ffmpeg)
                                 } else {
                                     engineState.decoderBadge
                                 }
@@ -837,7 +847,7 @@ fun VideoPlayerScreen(
                     ) {
                         Icon(
                             imageVector = if (liveChannelRecord.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = "Favorite",
+                            contentDescription = stringResource(R.string.favorite),
                             tint = if (liveChannelRecord.isFavorite) LockRose else TextPrimary
                         )
                     }
@@ -852,7 +862,7 @@ fun VideoPlayerScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Videocam,
-                                contentDescription = "Screen Recording",
+                                contentDescription = stringResource(R.string.screen_recording_title),
                                 tint = if (isRecording) LockRose else TextPrimary
                             )
                         }
@@ -866,7 +876,7 @@ fun VideoPlayerScreen(
                                 .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                                 .testTag("player_channel_list_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Channels", tint = ElectricCyan)
+                            Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.channels_list), tint = ElectricCyan)
                         }
                     }
                 }
@@ -885,7 +895,7 @@ fun VideoPlayerScreen(
                                 .clip(CircleShape)
                                 .background(Color(0x8808122E))
                         ) {
-                            Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous Channel", tint = TextPrimary, modifier = Modifier.size(30.dp))
+                            Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_channel), tint = TextPrimary, modifier = Modifier.size(30.dp))
                         }
                     } else if (!isLive) {
                         IconButton(
@@ -895,7 +905,7 @@ fun VideoPlayerScreen(
                                 .clip(CircleShape)
                                 .background(Color(0x8808122E))
                         ) {
-                            Icon(Icons.Filled.Replay10, contentDescription = "Back 10s", tint = TextPrimary, modifier = Modifier.size(30.dp))
+                            Icon(Icons.Filled.Replay10, contentDescription = stringResource(R.string.back_10s), tint = TextPrimary, modifier = Modifier.size(30.dp))
                         }
                     }
 
@@ -910,7 +920,7 @@ fun VideoPlayerScreen(
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (isPlaying) "Pause" else "Play",
+                            contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                             tint = TextPrimary,
                             modifier = Modifier.size(38.dp)
                         )
@@ -924,7 +934,7 @@ fun VideoPlayerScreen(
                                 .clip(CircleShape)
                                 .background(Color(0x8808122E))
                         ) {
-                            Icon(Icons.Filled.SkipNext, contentDescription = "Next Channel", tint = TextPrimary, modifier = Modifier.size(30.dp))
+                            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_channel), tint = TextPrimary, modifier = Modifier.size(30.dp))
                         }
                     } else if (!isLive) {
                         IconButton(
@@ -934,7 +944,7 @@ fun VideoPlayerScreen(
                                 .clip(CircleShape)
                                 .background(Color(0x8808122E))
                         ) {
-                            Icon(Icons.Filled.Forward10, contentDescription = "Forward 10s", tint = TextPrimary, modifier = Modifier.size(30.dp))
+                            Icon(Icons.Filled.Forward10, contentDescription = stringResource(R.string.forward_10s), tint = TextPrimary, modifier = Modifier.size(30.dp))
                         }
                     }
                 }
@@ -985,7 +995,7 @@ fun VideoPlayerScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Filled.AspectRatio, contentDescription = "Aspect Ratio", tint = ElectricCyan, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.AspectRatio, contentDescription = stringResource(R.string.aspect_ratio), tint = ElectricCyan, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(aspectLabel, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                                 }
@@ -1004,9 +1014,9 @@ fun VideoPlayerScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Filled.Audiotrack, contentDescription = "Audio and Subtitles", tint = ElectricCyan, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.Audiotrack, contentDescription = stringResource(R.string.audio_and_subtitles_desc), tint = ElectricCyan, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Audio / CC", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                                    Text(stringResource(R.string.audio_subtitles_button), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                                 }
                             }
 
@@ -1021,9 +1031,9 @@ fun VideoPlayerScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Filled.Refresh, contentDescription = "Reload", tint = TextPrimary, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reload), tint = TextPrimary, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Reload", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+                                    Text(stringResource(R.string.reload), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
                                 }
                             }
                         }
@@ -1032,7 +1042,7 @@ fun VideoPlayerScreen(
                             onClick = { isScreenLocked = true },
                             modifier = Modifier.tvFocusHighlight(CircleShape, ElectricCyan)
                         ) {
-                            Icon(Icons.Filled.LockOpen, contentDescription = "Lock Controls", tint = TextPrimary)
+                            Icon(Icons.Filled.LockOpen, contentDescription = stringResource(R.string.lock_controls), tint = TextPrimary)
                         }
                     }
                 }
@@ -1274,7 +1284,8 @@ private fun TvDualChannelOverlay(
                     .fillMaxHeight()
                     .testTag("tv_channel_list")
             ) {
-                val activeBouquetTitle = bouquets.firstOrNull { it.id == selectedBouquetId }?.title ?: "Channels"
+                val activeBouquetTitle = bouquets.firstOrNull { it.id == selectedBouquetId }?.title
+                    ?: stringResource(R.string.channels_list)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1293,7 +1304,7 @@ private fun TvDualChannelOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Categories",
+                            contentDescription = stringResource(R.string.categories),
                             tint = ElectricCyan,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1307,7 +1318,7 @@ private fun TvDualChannelOverlay(
                         )
                     }
                     Text(
-                        text = if (showCategoriesPane) "▶ Hide" else "◀ Bouquets",
+                        text = stringResource(if (showCategoriesPane) R.string.bouquets_hide else R.string.bouquets_show),
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary
                     )
@@ -1336,7 +1347,7 @@ private fun TvDualChannelOverlay(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "No channels in this bouquet.\nPress ◀ Left to switch bouquet.",
+                            text = stringResource(R.string.no_channels_in_bouquet),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )

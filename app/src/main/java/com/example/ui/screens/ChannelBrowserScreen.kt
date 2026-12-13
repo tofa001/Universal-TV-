@@ -63,10 +63,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
@@ -160,9 +162,9 @@ fun ChannelBrowserScreen(
     }
 
     val screenTitle = when (contentType) {
-        ContentType.MOVIE -> "MOVIES"
-        ContentType.SERIES -> "SERIES"
-        else -> "LIVE TV"
+        ContentType.MOVIE -> stringResource(R.string.movies)
+        ContentType.SERIES -> stringResource(R.string.series)
+        else -> stringResource(R.string.live_tv)
     }
 
     fun attemptSelectCategory(cat: CategoryEntity?) {
@@ -211,7 +213,7 @@ fun ChannelBrowserScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                             tint = TextPrimary
                         )
                     }
@@ -243,12 +245,12 @@ fun ChannelBrowserScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text("Filter $screenTitle...", color = TextMuted) },
+                            placeholder = { Text(stringResource(R.string.filter_placeholder, screenTitle), color = TextMuted) },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = accentColor) },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
+                                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear), tint = TextMuted)
                                     }
                                 }
                             },
@@ -275,7 +277,7 @@ fun ChannelBrowserScreen(
                             .tvFocusHighlight(CircleShape, accentColor, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                             .testTag("browser_refresh_button")
                     ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = TextPrimary)
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh), tint = TextPrimary)
                     }
                 }
 
@@ -283,12 +285,12 @@ fun ChannelBrowserScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Filter $screenTitle...", color = TextMuted) },
+                        placeholder = { Text(stringResource(R.string.filter_placeholder, screenTitle), color = TextMuted) },
                         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = accentColor) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
+                                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear), tint = TextMuted)
                                 }
                             }
                         },
@@ -322,7 +324,7 @@ fun ChannelBrowserScreen(
                             )
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = "Loading $screenTitle...",
+                                text = stringResource(R.string.loading_content, screenTitle),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextSecondary
                             )
@@ -349,13 +351,13 @@ fun ChannelBrowserScreen(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = "No $screenTitle Channels Loaded",
+                                text = stringResource(R.string.no_content_loaded, screenTitle),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = TextPrimary
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Connect an Xtream Codes account or import an M3U playlist to start streaming.",
+                                text = stringResource(R.string.connect_playlist_prompt),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -365,7 +367,7 @@ fun ChannelBrowserScreen(
                                 colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("Add Xtream / M3U")
+                                Text(stringResource(R.string.add_xtream_m3u))
                             }
                         }
                     }
@@ -386,7 +388,7 @@ fun ChannelBrowserScreen(
                         ) {
                             item {
                                 CategorySidebarItem(
-                                    name = "All $screenTitle",
+                                    name = stringResource(R.string.all_content_format, screenTitle),
                                     isSelected = selectedCategoryId == null,
                                     isLocked = false,
                                     accentColor = accentColor,
@@ -395,7 +397,7 @@ fun ChannelBrowserScreen(
                             }
                             item {
                                 CategorySidebarItem(
-                                    name = "Favorites",
+                                    name = stringResource(R.string.favorites),
                                     isSelected = selectedCategoryId == "__FAV__",
                                     isLocked = false,
                                     accentColor = LockRose,
@@ -435,7 +437,7 @@ fun ChannelBrowserScreen(
                             FilterChip(
                                 selected = selectedCategoryId == null,
                                 onClick = { attemptSelectCategory(null) },
-                                label = { Text("All") },
+                                label = { Text(stringResource(R.string.all)) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = accentColor,
                                     selectedLabelColor = TextPrimary,
@@ -448,7 +450,7 @@ fun ChannelBrowserScreen(
                             FilterChip(
                                 selected = selectedCategoryId == "__FAV__",
                                 onClick = { selectedCategoryId = "__FAV__" },
-                                label = { Text("Favorites") },
+                                label = { Text(stringResource(R.string.favorites)) },
                                 leadingIcon = {
                                     Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                                 },
@@ -467,7 +469,7 @@ fun ChannelBrowserScreen(
                                 onClick = { attemptSelectCategory(cat) },
                                 label = { Text(cat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 leadingIcon = if (locked) {
-                                    { Icon(Icons.Filled.Lock, contentDescription = "Locked", tint = LockRose, modifier = Modifier.size(15.dp)) }
+                                    { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.locked), tint = LockRose, modifier = Modifier.size(15.dp)) }
                                 } else null,
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = accentColor,
@@ -497,8 +499,8 @@ fun ChannelBrowserScreen(
 
     pendingUnlockCategory?.let { cat ->
         ParentalPinDialog(
-            title = "Locked Category",
-            subtitle = "Enter PIN to unlock \"${cat.name}\".",
+            title = stringResource(R.string.locked_category_title),
+            subtitle = stringResource(R.string.locked_category_subtitle, cat.name),
             onDismiss = { pendingUnlockCategory = null },
             onPinSubmitted = { pin ->
                 if (onVerifyPin(pin)) {
@@ -514,8 +516,8 @@ fun ChannelBrowserScreen(
     pendingUnlockChannel?.let { ch ->
         val matchingCat = categories.firstOrNull { it.categoryId == ch.categoryId && it.contentType == ch.contentType }
         ParentalPinDialog(
-            title = "Restricted Content",
-            subtitle = "Enter PIN to watch \"${ch.name}\".",
+            title = stringResource(R.string.restricted_content_title),
+            subtitle = stringResource(R.string.restricted_content_subtitle, ch.name),
             onDismiss = { pendingUnlockChannel = null },
             onPinSubmitted = { pin ->
                 if (onVerifyPin(pin)) {
@@ -563,7 +565,7 @@ private fun CategorySidebarItem(
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.Filled.Lock,
-                    contentDescription = "Locked",
+                    contentDescription = stringResource(R.string.locked),
                     tint = LockRose,
                     modifier = Modifier.size(16.dp)
                 )
@@ -585,7 +587,7 @@ private fun ChannelGridPane(
     if (channels.isEmpty()) {
         Box(modifier = modifier, contentAlignment = Alignment.Center) {
             Text(
-                text = "No matching channels in this category.",
+                text = stringResource(R.string.no_matching_channels),
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextMuted
             )
@@ -689,7 +691,7 @@ private fun LiveChannelCard(
                     )
                 }
                 Text(
-                    text = nowProgram?.title ?: channel.categoryName.ifBlank { "Live Stream" },
+                    text = nowProgram?.title ?: channel.categoryName.ifBlank { stringResource(R.string.live_stream_fallback) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (nowProgram != null) LiveEmerald else TextSecondary,
                     maxLines = 1,
@@ -705,7 +707,7 @@ private fun LiveChannelCard(
             ) {
                 Icon(
                     imageVector = if (channel.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = "Favorite",
+                    contentDescription = stringResource(R.string.favorite),
                     tint = if (channel.isFavorite) LockRose else TextMuted
                 )
             }
@@ -785,7 +787,7 @@ private fun VodPosterCard(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = "Favorite",
+                            contentDescription = stringResource(R.string.favorite),
                             tint = if (item.isFavorite) LockRose else TextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -801,7 +803,7 @@ private fun VodPosterCard(
                         .background(accentColor),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Open", tint = TextPrimary)
+                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.open), tint = TextPrimary)
                 }
             }
 

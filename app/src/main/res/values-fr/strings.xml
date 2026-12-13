@@ -1,0 +1,458 @@
+<resources>
+    <!-- Brand -->
+    <string name="app_name">UNIVERSAL PLAYER</string>
+    <string name="brand_subtitle">STREAMING IPTV</string>
+    <string name="logo_content_description">Logo UNIVERSAL PLAYER</string>
+    <string name="icon_content_description">Icône UNIVERSAL PLAYER</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="cancel">Annuler</string>
+    <string name="confirm">Confirmer</string>
+    <string name="clear">Effacer</string>
+    <string name="refresh">Actualiser</string>
+    <string name="reload">Recharger</string>
+    <string name="retry">Réessayer</string>
+    <string name="open">Ouvrir</string>
+    <string name="play">Lire</string>
+    <string name="pause">Pause</string>
+    <string name="stop">Arrêter</string>
+    <string name="delete">Supprimer</string>
+    <string name="remove">Retirer</string>
+    <string name="selected">Sélectionné</string>
+    <string name="active">Actif</string>
+    <string name="locked">Verrouillé</string>
+    <string name="unlocked">Déverrouillé</string>
+    <string name="favorite">Favori</string>
+    <string name="unfavorite">Retirer des favoris</string>
+    <string name="all">Tout</string>
+    <string name="search">Rechercher</string>
+    <string name="watch">Regarder</string>
+    <string name="watch_now">Regarder maintenant</string>
+    <string name="all_categories">Toutes les catégories</string>
+    <string name="favorites">Favoris</string>
+    <string name="recent_history">Récemment regardés</string>
+    <string name="reminders">Rappels TV</string>
+    <string name="sync_epg">Synchro EPG</string>
+    <string name="set_reminder">Définir un rappel</string>
+    <string name="no_epg_data">Aucun guide EPG chargé pour cette chaîne.</string>
+    <string name="unlock">Déverrouiller</string>
+    <string name="settings">Paramètres</string>
+    <string name="add_playlist">Ajouter une liste</string>
+    <string name="xtream_codes">Xtream Codes</string>
+    <string name="m3u_playlist">Liste M3U</string>
+    <string name="enter_pin">Code PIN parental</string>
+    <string name="expiration_prefix">Expiration :</string>
+    <string name="logged_in_prefix">Connecté :</string>
+
+    <!-- Content Types -->
+    <string name="live_tv">TV EN DIRECT</string>
+    <string name="movies">FILMS</string>
+    <string name="series">SÉRIES</string>
+    <string name="featured">À LA UNE</string>
+    <string name="live_badge">DIRECT</string>
+
+    <!-- Relative Time & Expiration -->
+    <string name="time_never">Jamais</string>
+    <string name="time_1_sec_ago">Il y a 1 s</string>
+    <string name="time_sec_ago">Il y a %1$d s</string>
+    <string name="time_min_ago">Il y a %1$d min</string>
+    <string name="time_hr_ago">Il y a %1$d h</string>
+    <string name="time_days_ago">Il y a %1$d j</string>
+    <string name="expiration_unlimited">Illimité</string>
+
+    <!-- Login Screen -->
+    <string name="login_select_theme">Choisir le thème</string>
+    <string name="login_hero_title">Connectez-vous pour regarder</string>
+    <string name="login_hero_subtitle">Saisissez le nom d\'utilisateur et le mot de passe de votre abonnement pour accéder aux chaînes en direct, films et séries.</string>
+    <string name="login_pill_live">TV en direct</string>
+    <string name="login_pill_vod">Films &amp; Séries</string>
+    <string name="login_pill_quad">Multi-écran 4x</string>
+    <string name="login_pill_multi_engine">Multi-moteur</string>
+    <string name="login_card_title">Connexion</string>
+    <string name="login_card_subtitle">Entrez vos identifiants pour lancer l\'application</string>
+    <string name="login_username_label">Nom d\'utilisateur</string>
+    <string name="login_password_label">Mot de passe</string>
+    <string name="login_show_password">Afficher le mot de passe</string>
+    <string name="login_hide_password">Masquer le mot de passe</string>
+    <string name="login_empty_error">Veuillez saisir le nom d\'utilisateur et le mot de passe.</string>
+    <string name="login_verifying_loading">Vérification et chargement des chaînes...</string>
+    <string name="login_submit_button">Se connecter</string>
+
+    <!-- Home Dashboard -->
+    <string name="master_search">Recherche globale</string>
+    <string name="portrait_search_prompt">Recherche — Chaînes, Films, Séries &amp; EPG</string>
+    <string name="multi_screen_title">Multi-vue 4 écrans</string>
+    <string name="screen_recording_title">Enregistrement d\'écran</string>
+    <string name="epg_guide">Guide EPG</string>
+    <string name="notifications">Notifications</string>
+    <string name="account_info">Infos du compte</string>
+    <string name="watchlist_history">Favoris &amp; Historique</string>
+    <string name="playlists_accounts">Listes &amp; Comptes</string>
+    <string name="choose_app_theme">Choisir le thème</string>
+    <string name="choose_app_theme_sub">Sélectionnez l\'apparence qui vous convient</string>
+    <string name="settings_parental_control">Paramètres &amp; Contrôle parental</string>
+    <string name="switch_playlist">Changer de liste</string>
+    <string name="more_options">Plus d\'options</string>
+    <string name="live_tv_image_desc">TV en direct et Sports</string>
+    <string name="live_channels_badge">%1$d CHAÎNES</string>
+    <string name="live_broadcast_badge">DIFFUSION</string>
+    <string name="titles_count_badge">%1$d TITRES</string>
+    <string name="last_updated_format">Mis à jour : %1$s</string>
+    <string name="refresh_content_desc">Actualiser %1$s</string>
+    <string name="featured_spotlight_desc">Sélection à la une</string>
+    <string name="connected_badge">CONNECTÉ</string>
+    <string name="playlist_connected">Liste connectée</string>
+    <string name="playlist_connect_prompt">Connectez Xtream Codes ou une liste M3U &amp; EPG XMLTV</string>
+    <string name="playlist_watch_prompt">Choisissez TV en direct, Films ou Séries pour regarder</string>
+    <string name="add_xtream_m3u">Ajouter Xtream / M3U</string>
+    <string name="expiration_label">Expiration : %1$s</string>
+    <string name="no_playlist">Aucune liste</string>
+    <string name="logged_in_label">Connecté : %1$s</string>
+    <string name="not_connected">Non connecté</string>
+
+    <!-- Channel Browser -->
+    <string name="filter_placeholder">Filtrer %1$s...</string>
+    <string name="loading_content">Chargement %1$s...</string>
+    <string name="no_content_loaded">Aucun contenu %1$s chargé</string>
+    <string name="connect_playlist_prompt">Connectez un compte Xtream Codes ou importez une liste M3U pour démarrer la lecture.</string>
+    <string name="all_content_format">Tout • %1$s</string>
+    <string name="no_matching_channels">Aucune chaîne correspondante dans cette catégorie.</string>
+    <string name="live_stream_fallback">Flux en direct</string>
+    <string name="locked_category_title">Catégorie verrouillée</string>
+    <string name="locked_category_subtitle">Entrez le code PIN pour déverrouiller \"%1$s\".</string>
+    <string name="restricted_content_title">Contenu restreint</string>
+    <string name="restricted_content_subtitle">Entrez le code PIN pour regarder \"%1$s\".</string>
+
+    <!-- Video Player -->
+    <string name="reconnecting_format">Reconnexion (%1$d/%2$d)...</string>
+    <string name="stream_playback_error">Erreur de lecture du flux</string>
+    <string name="retry_stream">Réessayer le flux</string>
+    <string name="screen_locked_tap_unlock">Écran verrouillé • Touchez pour déverrouiller</string>
+    <string name="lock_controls">Verrouiller les commandes</string>
+    <string name="aspect_fit">ADAPTER</string>
+    <string name="aspect_fill">REMPLIR</string>
+    <string name="aspect_zoom">ZOOM</string>
+    <string name="aspect_ratio">Format d\'image</string>
+    <string name="audio_subtitles_button">Audio / Sous-titres</string>
+    <string name="audio_and_subtitles_desc">Audio et sous-titres</string>
+    <string name="channels_list">Chaînes</string>
+    <string name="previous_channel">Chaîne précédente</string>
+    <string name="next_channel">Chaîne suivante</string>
+    <string name="back_10s">Reculer 10s</string>
+    <string name="forward_10s">Avancer 10s</string>
+    <string name="decoder_hw_mediacodec">MediaCodec HW</string>
+    <string name="decoder_sw_ffmpeg">FFmpeg SW</string>
+    <string name="bouquet_favorite">Favoris</string>
+    <string name="bouquet_all">Toutes les chaînes</string>
+    <string name="categories">Catégories</string>
+    <string name="bouquets_hide">▶ Masquer</string>
+    <string name="bouquets_show">◀ Bouquets</string>
+    <string name="no_channels_in_bouquet">Aucune chaîne dans ce bouquet.\nAppuyez sur ◀ Gauche pour changer de bouquet.</string>
+
+    <!-- Track Selection & Player Engines -->
+    <string name="track_dialog_title">Audio, Sous-titres &amp; Décodeur</string>
+    <string name="player_engine_label">Moteur de lecture</string>
+    <string name="auto_failover_active">Basculement auto actif</string>
+    <string name="decoder_priority">Priorité du décodeur</string>
+    <string name="audio_tab_count">Audio (%1$d)</string>
+    <string name="subtitles_tab_count">Sous-titres (%1$d)</string>
+    <string name="no_audio_tracks">Aucune autre piste audio détectée pour ce flux.</string>
+    <string name="track_supported">Compatible</string>
+    <string name="track_hw_unsupported_ffmpeg">Matériel non compatible — secours FFmpeg actif</string>
+    <string name="subtitles_off_title">Désactivés</string>
+    <string name="subtitles_off_subtitle">Masquer toutes les pistes de sous-titres</string>
+    <string name="no_subtitle_tracks">Aucune piste de sous-titres intégrée dans ce flux.</string>
+    <string name="subtitle_embedded">Sous-titres intégrés</string>
+    <string name="subtitle_unsupported">Format de sous-titres non supporté</string>
+    <string name="engine_auto_label">AUTO (Exo + IJK)</string>
+    <string name="engine_auto_short">AUTO</string>
+    <string name="engine_auto_desc">Démarre sur ExoPlayer + FFmpeg ; bascule vers IJK en cas d\'erreur codec ou format</string>
+    <string name="engine_exo_hw_label">ExoPlayer (Matériel)</string>
+    <string name="engine_exo_hw_short">Exo HW</string>
+    <string name="engine_exo_hw_desc">Media3 ExoPlayer utilisant le décodeur matériel MediaCodec</string>
+    <string name="engine_exo_ffmpeg_label">ExoPlayer + FFmpeg</string>
+    <string name="engine_exo_ffmpeg_short">Exo + FFmpeg</string>
+    <string name="engine_exo_ffmpeg_desc">Media3 ExoPlayer avec extension audio FFmpeg</string>
+    <string name="engine_ijk_label">Lecteur IJK</string>
+    <string name="engine_ijk_short">IJK</string>
+    <string name="engine_ijk_desc">IJK Player (FFmpeg 5 + OpenSSL 3 + MediaCodec) pour flux TS/IPTV exigeants</string>
+    <string name="decoder_hw_only">Matériel uniquement</string>
+    <string name="decoder_hw_first">Matériel + secours FFmpeg</string>
+    <string name="decoder_ffmpeg_prefer">Priorité extension FFmpeg</string>
+    <string name="track_audio_numbered">Audio %1$d</string>
+    <string name="track_subtitle_numbered">Sous-titre %1$d</string>
+    <string name="track_generic_numbered">Piste %1$d</string>
+
+    <!-- Multi-Screen Quad View -->
+    <string name="quad_audio_active_screen">Audio : Écran %1$d</string>
+    <string name="quad_no_live_channels">Aucune chaîne en direct chargée</string>
+    <string name="quad_no_live_desc">Connectez d\'abord une liste Xtream ou M3U pour regarder 4 chaînes simultanément.</string>
+    <string name="add_playlist_source">Ajouter une source</string>
+    <string name="quad_add_channel_slot">Écran %1$d • Ajouter chaîne</string>
+    <string name="quad_add_channel_desc">Ajouter une chaîne</string>
+    <string name="quad_audio_active_desc">Audio actif</string>
+    <string name="quad_unmute_screen_desc">Activer le son</string>
+    <string name="quad_change_channel_desc">Changer de chaîne</string>
+    <string name="quad_fullscreen_desc">Plein écran</string>
+    <string name="quad_clear_screen_desc">Vider l\'écran</string>
+    <string name="quad_select_channel_for_screen">Choisir une chaîne pour l\'écran %1$d</string>
+    <string name="all_channels_count">Toutes les chaînes (%1$d)</string>
+    <string name="quad_stream_unavailable">Flux indisponible</string>
+
+    <!-- EPG Guide -->
+    <string name="epg_tv_guide">Guide TV EPG</string>
+    <string name="epg_programs_shift_summary">%1$d programmes • Décalage %2$dh</string>
+    <string name="epg_url_btn">URL EPG</string>
+    <string name="all_channels">Toutes les chaînes</string>
+    <string name="epg_empty_playlist">Chargez une liste TV en direct pour afficher le guide EPG.</string>
+    <string name="epg_channel_col">CHAÎNE</string>
+    <string name="no_epg_tap_to_fetch">Aucun EPG — Touchez pour charger le guide ou synchroniser XMLTV</string>
+    <string name="no_epg_synopsis">Aucun synopsis fourni par la source EPG.</string>
+    <string name="epg_remind_btn">Rappel</string>
+    <string name="xmltv_epg_url_title">URL EPG XMLTV</string>
+    <string name="xmltv_epg_url_desc">Entrez une URL XMLTV (.xml ou .xml.gz) pour charger les programmes.</string>
+    <string name="epg_url_field_label">URL EPG</string>
+    <string name="save_and_sync">Enregistrer &amp; Synchro</string>
+
+    <!-- Master Search -->
+    <string name="search_placeholder">Rechercher TV, Films, Séries ou EPG...</string>
+    <string name="search_min_chars_hint">Saisissez au moins 2 caractères pour rechercher dans les chaînes, VOD et EPG.</string>
+    <string name="search_no_results">Aucun résultat pour \"%1$s\".</string>
+    <string name="search_channels_header">Chaînes &amp; VOD (%1$d)</string>
+    <string name="search_epg_header">Programmes EPG (%1$d)</string>
+
+    <!-- Settings, Themes & Parental Control -->
+    <string name="app_theme_header">Thème de l\'application</string>
+    <string name="app_theme_subtitle">Choisissez entre Algérie, Goldy ou Spacial</string>
+    <string name="theme_algerie_name">Algérie</string>
+    <string name="theme_algerie_sub">Vert Émeraude, Blanc &amp; Rouge</string>
+    <string name="theme_goldy_name">Goldy</string>
+    <string name="theme_goldy_sub">Or 24K de luxe</string>
+    <string name="theme_spacial_name">Spacial</string>
+    <string name="theme_spacial_sub">Cosmos Spatial</string>
+    <string name="player_engine_section_title">Moteur de lecture</string>
+    <string name="player_engine_active_decoder">Actif : %1$s • Décodeur : %2$s</string>
+    <string name="decoder_desc_auto_ffmpeg">Vidéo HW + Audio FFmpeg (bascule AUTO IJK)</string>
+    <string name="decoder_desc_auto_hw">MediaCodec Matériel (AUTO)</string>
+    <string name="decoder_desc_exo_hw">MediaCodec Matériel uniquement</string>
+    <string name="decoder_desc_exo_ffmpeg">Matériel + Extension audio FFmpeg</string>
+    <string name="decoder_desc_exo_ffmpeg_unavail">Extension FFmpeg indisponible</string>
+    <string name="decoder_desc_ijk">MediaCodec HW / FFmpeg 5.1 SW + OpenSSL 3</string>
+    <string name="decoder_desc_ijk_unavail">Bibliothèques IJK indisponibles</string>
+    <string name="ffmpeg_decoder_active">Décodeur FFmpeg : Actif</string>
+    <string name="ffmpeg_decoder_unavail">Décodeur FFmpeg : Indisponible</string>
+    <string name="ijk_engine_ready">Moteur IJK : Prêt (TLS 1.3 + 16KB)</string>
+    <string name="ijk_engine_unavail">Moteur IJK : Indisponible</string>
+    <string name="quad_exo_locked_note">Le multi-écran 4x reste fixé sur Media3 ExoPlayer pour la stabilité.</string>
+    <string name="stream_epg_preferences">Préférences Flux &amp; EPG</string>
+    <string name="xtream_live_stream_format">Format de flux direct Xtream</string>
+    <string name="epg_time_shift_hours">Décalage horaire EPG : %1$s h</string>
+    <string name="parental_control">Contrôle parental</string>
+    <string name="parental_pin_protected_desc">Le contrôle parental est protégé par code PIN. Déverrouillez pour modifier le code ou les catégories.</string>
+    <string name="enter_pin_manage_parental">Saisir le PIN pour gérer le contrôle parental</string>
+    <string name="change_pin_btn">Changer le code PIN</string>
+    <string name="set_pin_btn">Définir un code PIN</string>
+    <string name="remove_pin_btn">Supprimer le PIN</string>
+    <string name="auto_lock_adult_title">Verrouiller auto les catégories +18</string>
+    <string name="auto_lock_adult_sub">Protéger automatiquement les catégories pour adultes</string>
+    <string name="hide_locked_title">Masquer les catégories verrouillées</string>
+    <string name="hide_locked_sub">Masquer complètement les catégories verrouillées au lieu d\'afficher un cadenas</string>
+    <string name="relock_temp_unlocked_btn">Reverrouiller les catégories déverrouillées</string>
+    <string name="lock_specific_categories">Verrouiller des catégories (%1$d)</string>
+    <string name="set_new_pin_title">Nouveau code PIN</string>
+    <string name="create_pin_title">Créer un code PIN parental</string>
+    <string name="choose_pin_subtitle">Choisissez un code à 4 chiffres pour protéger les catégories.</string>
+    <string name="unlock_parental_title">Déverrouiller le contrôle parental</string>
+    <string name="enter_current_pin_subtitle">Saisissez votre code PIN actuel à 4 chiffres.</string>
+
+    <!-- Parental PIN Dialog -->
+    <string name="enter_pin_subtitle">Entrez votre code PIN à 4 chiffres pour déverrouiller ce contenu.</string>
+    <string name="parental_lock_desc">Verrouillage parental</string>
+    <string name="confirm_new_pin">Confirmer le code PIN</string>
+    <string name="reenter_pin_confirm">Saisissez à nouveau le code PIN à 4 chiffres.</string>
+    <string name="pins_mismatch_error">Les codes PIN ne correspondent pas. Réessayez.</string>
+    <string name="incorrect_pin_error">Code PIN incorrect. Réessayez.</string>
+
+    <!-- Playlists, Add Source, Account Info & Notifications -->
+    <string name="add_source">Ajouter</string>
+    <string name="no_playlists_yet">Aucune liste ajoutée</string>
+    <string name="no_playlists_desc">Ajoutez un compte Xtream Codes ou une liste M3U/M3U8 pour commencer à regarder.</string>
+    <string name="connect_xtream_m3u">Connecter Xtream / M3U</string>
+    <string name="playlist_xtream_subtitle">Xtream • Utilisateur : %1$s • Exp : %2$s</string>
+    <string name="playlist_m3u_subtitle">%1$s • %2$s</string>
+    <string name="imported_m3u">M3U importé</string>
+    <string name="delete_source">Supprimer la source</string>
+    <string name="connect_iptv_source">Connecter une source IPTV</string>
+    <string name="xtream_codes_api">API Xtream Codes</string>
+    <string name="m3u_m3u8">M3U / M3U8</string>
+    <string name="playlist_name_hint_label">Nom de la liste (ex : TV Salon)</string>
+    <string name="server_url_hint_label">URL du serveur (ex : http://panel.domain.com:8080)</string>
+    <string name="playlist_name_label">Nom de la liste</string>
+    <string name="m3u_url_tab">URL M3U</string>
+    <string name="local_file_tab">Fichier local</string>
+    <string name="paste_m3u_tab">Coller M3U</string>
+    <string name="m3u_url_label">URL M3U / M3U8 (http://...)</string>
+    <string name="pick_m3u_prompt">Touchez pour choisir un fichier .m3u ou .m3u8</string>
+    <string name="paste_m3u_label">Collez le contenu #EXTM3U</string>
+    <string name="optional_epg_url_label">URL EPG XMLTV optionnelle (.xml / .xml.gz)</string>
+    <string name="validation_xtream_missing">Veuillez saisir l\'URL du serveur, l\'utilisateur et le mot de passe.</string>
+    <string name="validation_m3u_url_missing">Veuillez saisir une URL M3U valide.</string>
+    <string name="validation_m3u_file_missing">Veuillez choisir un fichier .m3u ou .m3u8.</string>
+    <string name="validation_m3u_text_invalid">Veuillez coller des entrées M3U valides (#EXTINF + URL du flux).</string>
+    <string name="syncing_channels_categories">Synchronisation des chaînes et catégories...</string>
+    <string name="connect_load_channels">Connecter &amp; Charger les chaînes</string>
+    <string name="no_active_source_connected">Aucun compte Xtream Codes ou liste M3U connecté.</string>
+    <string name="info_profile">Profil</string>
+    <string name="info_source_type">Type de source</string>
+    <string name="info_status">Statut</string>
+    <string name="info_expiration">Expiration</string>
+    <string name="info_username">Utilisateur</string>
+    <string name="info_connections">Connexions</string>
+    <string name="info_server">Serveur</string>
+    <string name="info_catalog">Catalogue</string>
+    <string name="catalog_summary">%1$d Direct • %2$d Films • %3$d Séries</string>
+    <string name="manage_playlists_accounts">Gérer les listes &amp; comptes</string>
+    <string name="sign_out">Déconnexion</string>
+    <string name="source_type_xtream">Xtream Codes</string>
+    <string name="source_type_m3u_url">URL M3U</string>
+    <string name="source_type_m3u_file">M3U local</string>
+    <string name="source_type_m3u_text">M3U personnalisé</string>
+    <string name="status_active">Actif</string>
+    <string name="status_m3u_active">M3U actif</string>
+    <string name="alerts_epg_reminders">Alertes &amp; Rappels EPG</string>
+    <string name="epg_guide_status">Statut du guide EPG</string>
+    <string name="epg_updated_rel">Mis à jour %1$s</string>
+    <string name="epg_not_synced">EPG non synchronisé</string>
+    <string name="pinned_reminders">Rappels épinglés</string>
+    <string name="no_reminders_hint">Aucun rappel. Touchez un programme à venir dans le guide EPG pour créer un rappel.</string>
+
+    <!-- Watchlist & History -->
+    <string name="watchlist_history_title">Favoris, Historique &amp; Rappels</string>
+    <string name="favorites_tab_count">Favoris (%1$d)</string>
+    <string name="history_tab_count">Historique (%1$d)</string>
+    <string name="reminders_tab_count">Rappels (%1$d)</string>
+    <string name="no_favorites_desc">Aucun favori. Touchez l\'icône cœur sur une chaîne, un film ou une série.</string>
+    <string name="no_history_desc">Vos chaînes et VOD récemment regardés apparaîtront ici.</string>
+    <string name="watched_rel_subtitle">Regardé %1$s • %2$s</string>
+    <string name="no_epg_reminders_set">Aucun rappel de programme EPG défini.</string>
+    <string name="remove_reminder">Supprimer le rappel</string>
+
+    <!-- Media Detail Sheet -->
+    <string name="default_media_plot">Prêt pour la lecture en haute définition sur UNIVERSAL PLAYER.</string>
+    <string name="toggle_favorite">Ajouter/Retirer des favoris</string>
+    <string name="season_format">Saison %1$s</string>
+    <string name="play_episode_desc">Lire l\'épisode</string>
+    <string name="episode_row_format">Ép %1$s : %2$s</string>
+    <string name="episode_fallback_title">Épisode %1$s</string>
+
+    <!-- Intro Splash -->
+    <string name="skip_intro">Passer l\'intro</string>
+
+    <!-- Screen Recording -->
+    <string name="rec_pill_format">REC %1$s</string>
+    <string name="stop_recording_desc">Arrêter l\'enregistrement</string>
+    <string name="screen_recording_subtitle_active">Enregistrement en cours • %1$s</string>
+    <string name="screen_recording_subtitle_idle">Enregistrez vos chaînes ou émissions directement depuis l\'écran</string>
+    <string name="stop_recording_btn">Arrêter l\'enregistrement (%1$s)</string>
+    <string name="start_screen_recording_btn">Démarrer l\'enregistrement</string>
+    <string name="saved_recordings_count">Enregistrements (%1$d)</string>
+    <string name="no_recordings_desc">Aucun enregistrement. Les vidéos sont sauvegardées dans Movies/UniversalPlayer.</string>
+    <string name="play_recording_desc">Lire l\'enregistrement</string>
+    <string name="delete_recording_desc">Supprimer l\'enregistrement</string>
+    <string name="recordings_category">Enregistrements</string>
+    <string name="rec_permission_denied">Autorisation de capture d\'écran refusée.</string>
+    <string name="rec_projection_failed">Impossible d\'initialiser la capture d\'écran sur cet appareil.</string>
+    <string name="rec_mediastore_failed">Impossible de créer le fichier vidéo dans MediaStore.</string>
+    <string name="rec_fd_failed">Impossible d\'ouvrir le descripteur du fichier vidéo.</string>
+    <string name="rec_unsupported">L\'enregistrement d\'écran n\'est pas pris en charge sur cet appareil.</string>
+    <string name="rec_saved_message">Enregistrement sauvegardé : %1$s</string>
+    <string name="rec_notif_channel_desc">Affiche l\'état d\'enregistrement d\'écran de UNIVERSAL PLAYER</string>
+    <string name="rec_notif_text">Enregistrement de l\'écran...</string>
+    <string name="rec_default_filename">Recording.mp4</string>
+
+    <!-- ViewModel & Repository Messages -->
+    <string name="msg_pin_saved">Code PIN parental enregistré et activé.</string>
+    <string name="msg_pin_removed">Code PIN parental supprimé.</string>
+    <string name="msg_live_format_updated">Format direct défini sur .%1$s. Actualisez la TV en direct.</string>
+    <string name="msg_theme_applied">Thème appliqué : %1$s</string>
+    <string name="msg_player_engine_set">Moteur de lecture : %1$s</string>
+    <string name="msg_logged_out">Déconnexion réussie.</string>
+    <string name="msg_xtream_connecting">Connexion et vérification du compte Xtream...</string>
+    <string name="msg_xtream_connected">Connecté à %1$s</string>
+    <string name="msg_xtream_synced">Xtream Codes synchronisé : %1$s</string>
+    <string name="msg_xtream_failed">Échec de connexion au serveur Xtream.</string>
+    <string name="msg_m3u_downloading">Téléchargement de la liste M3U...</string>
+    <string name="msg_m3u_loaded_status">M3U chargé : %1$s</string>
+    <string name="msg_m3u_loaded_toast">M3U chargé : %1$s</string>
+    <string name="msg_m3u_url_failed">Échec du chargement de l\'URL M3U.</string>
+    <string name="msg_m3u_reading_file">Lecture du fichier M3U local...</string>
+    <string name="msg_m3u_imported_status">Importé : %1$s</string>
+    <string name="msg_m3u_imported_toast">M3U local importé : %1$s</string>
+    <string name="msg_m3u_file_failed">Échec de l\'importation du fichier M3U.</string>
+    <string name="msg_m3u_parsing_text">Analyse de la liste M3U...</string>
+    <string name="msg_playlist_imported_toast">Liste importée : %1$s</string>
+    <string name="msg_m3u_text_failed">Impossible d\'analyser le texte M3U.</string>
+    <string name="msg_no_active_playlist">Aucune liste active. Ajoutez d\'abord un compte Xtream ou M3U.</string>
+    <string name="msg_refreshing_type">Actualisation %1$s...</string>
+    <string name="msg_updated_type">%1$s mis à jour.</string>
+    <string name="msg_refreshed_type">%1$s actualisé avec succès.</string>
+    <string name="msg_refresh_failed">Échec de l\'actualisation.</string>
+    <string name="msg_connect_before_epg">Connectez une liste avant de synchroniser l\'EPG.</string>
+    <string name="msg_syncing_epg">Synchronisation du guide EPG XMLTV...</string>
+    <string name="msg_synced_epg_count">%1$d programmes EPG synchronisés.</string>
+    <string name="msg_epg_updated_toast">EPG mis à jour (%1$d programmes chargés).</string>
+    <string name="msg_epg_failed">Échec de synchronisation EPG.</string>
+    <string name="msg_reminder_set">Rappel défini pour %1$s</string>
+
+    <string name="err_invalid_credentials">Nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="err_server_http">Erreur serveur (HTTP %1$d).</string>
+    <string name="err_network_unreachable">Impossible de joindre le serveur. Vérifiez votre connexion Internet.</string>
+    <string name="err_account_inactive">Compte inactif ou expiré (%1$s).</string>
+    <string name="err_xtream_empty_catalog">Aucune chaîne, film ni série renvoyé par ce serveur Xtream.</string>
+    <string name="err_m3u_http">HTTP %1$d : Impossible de récupérer la liste M3U.</string>
+    <string name="err_m3u_empty_body">Réponse vide de l\'URL M3U.</string>
+    <string name="err_m3u_open_file">Impossible d\'ouvrir le fichier M3U sélectionné.</string>
+    <string name="err_m3u_no_channels">Aucune chaîne lisible trouvée dans cette liste M3U.</string>
+    <string name="err_m3u_refresh_http">HTTP %1$d lors de l\'actualisation M3U.</string>
+    <string name="err_invalid_xtream_url">URL de serveur Xtream invalide : %1$s</string>
+    <string name="err_live_http">HTTP %1$d lors du chargement de la TV en direct.</string>
+    <string name="err_live_empty">Réponse TV en direct vide.</string>
+    <string name="err_epg_no_url">Aucune URL EPG XMLTV configurée pour cette liste.</string>
+    <string name="err_epg_http">HTTP %1$d lors du téléchargement de l\'EPG XMLTV.</string>
+    <string name="err_epg_empty">Réponse EPG vide.</string>
+
+    <string name="progress_loading_live_tv">Chargement des chaînes en direct...</string>
+    <string name="progress_loading_movies">Chargement des films...</string>
+    <string name="progress_loading_series">Chargement des séries...</string>
+    <string name="progress_loading_playlist_count">Chargement de la liste (%1$d chaînes)...</string>
+    <string name="progress_refreshing_playlist_count">Actualisation de la liste (%1$d éléments)...</string>
+    <string name="progress_loading_live_count">Chargement TV en direct (%1$d chaînes)...</string>
+    <string name="progress_loading_movies_count">Chargement des films (%1$d titres)...</string>
+    <string name="progress_loading_series_count">Chargement des séries (%1$d séries)...</string>
+
+    <string name="default_cat_live">Catégorie Direct</string>
+    <string name="default_cat_movies">Films</string>
+    <string name="default_cat_series">Séries</string>
+    <string name="default_playlist_m3u">Liste M3U</string>
+    <string name="default_playlist_local_m3u">M3U local</string>
+    <string name="default_playlist_custom_m3u">M3U personnalisé</string>
+
+    <!-- Player Engine Errors -->
+    <string name="err_stream_url_empty">L\'URL du flux est vide pour cette chaîne.</string>
+    <string name="err_behind_live_window">Le flux en direct a pris du retard. Resynchronisation...</string>
+    <string name="err_network_timeout">Délai réseau expiré ou serveur IPTV inaccessible.</string>
+    <string name="err_bad_http_status">Le serveur a refusé le flux (erreur HTTP ou jeton expiré).</string>
+    <string name="err_stream_interrupted">Connexion au flux interrompue.</string>
+    <string name="err_decoder_failed">Échec du codec ou du décodeur audio/vidéo sur ce flux.</string>
+    <string name="err_container_unsupported">Format de flux non pris en charge ou corrompu (.m3u8 / .ts).</string>
+    <string name="err_playback_unknown">Impossible de lire le flux. Vérifiez le réseau ou le format.</string>
+    <string name="err_ijk_libs_unavailable">Les bibliothèques natives IJK sont indisponibles sur cet appareil.</string>
+    <string name="err_ijk_init_failed">Échec d\'initialisation d\'IJK Player : %1$s</string>
+    <string name="err_ijk_open_uri">IJK ne parvient pas à ouvrir l\'URL du flux.</string>
+    <string name="err_ijk_network_timeout">Délai réseau IJK expiré ou connexion coupée (%1$d / %2$d).</string>
+    <string name="err_ijk_malformed">Conteneur ou manifeste de flux invalide (%1$d / %2$d).</string>
+    <string name="err_ijk_unsupported">Codec vidéo ou audio non supporté par IJK (%1$d / %2$d).</string>
+    <string name="err_ijk_unknown">IJK Player n\'a pas pu lire le flux (%1$d / %2$d).</string>
+</resources>

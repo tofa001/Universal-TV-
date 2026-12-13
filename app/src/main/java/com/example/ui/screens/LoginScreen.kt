@@ -60,8 +60,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -69,6 +71,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.components.BroadcastBackground
 import com.example.ui.components.UniversalTvLogo
 import com.example.ui.components.tvFocusHighlight
@@ -98,6 +101,7 @@ fun LoginScreen(
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
 
+    val context = LocalContext.current
     val passwordFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -107,7 +111,7 @@ fun LoginScreen(
         val cleanUser = username.trim()
         val cleanPass = password.trim()
         if (cleanUser.isEmpty() || cleanPass.isEmpty()) {
-            localError = "يرجى إدخال اسم المستخدم وكلمة المرور"
+            localError = context.getString(R.string.login_empty_error)
             return
         }
         keyboardController?.hide()
@@ -136,7 +140,7 @@ fun LoginScreen(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Palette,
-                    contentDescription = "Select Theme",
+                    contentDescription = stringResource(R.string.login_select_theme),
                     tint = ElectricCyan
                 )
             }
@@ -231,12 +235,12 @@ private fun LoginBrandPanel(modifier: Modifier = Modifier) {
         UniversalTvLogo(compact = false)
 
         Text(
-            text = "تسجيل الدخول للمشاهدة",
+            text = stringResource(R.string.login_hero_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = TextPrimary
         )
         Text(
-            text = "أدخل اسم المستخدم وكلمة المرور الخاصة باشتراكك للوصول إلى القنوات المباشرة والأفلام والمسلسلات.",
+            text = stringResource(R.string.login_hero_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = TextSecondary
         )
@@ -247,10 +251,10 @@ private fun LoginBrandPanel(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FeaturePill(icon = Icons.Filled.LiveTv, label = "Live TV", tint = ElectricCyan)
-            FeaturePill(icon = Icons.Filled.Movie, label = "VOD & Series", tint = SeriesAmber)
-            FeaturePill(icon = Icons.Filled.GridView, label = "Quad Screen", tint = LiveEmerald)
-            FeaturePill(icon = Icons.Filled.VerifiedUser, label = "Multi-Engine", tint = ElectricCyan)
+            FeaturePill(icon = Icons.Filled.LiveTv, label = stringResource(R.string.login_pill_live), tint = ElectricCyan)
+            FeaturePill(icon = Icons.Filled.Movie, label = stringResource(R.string.login_pill_vod), tint = SeriesAmber)
+            FeaturePill(icon = Icons.Filled.GridView, label = stringResource(R.string.login_pill_quad), tint = LiveEmerald)
+            FeaturePill(icon = Icons.Filled.VerifiedUser, label = stringResource(R.string.login_pill_multi_engine), tint = ElectricCyan)
         }
     }
 }
@@ -324,14 +328,14 @@ private fun LoginFormCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "تسجيل الدخول • Sign In",
+                    text = stringResource(R.string.login_card_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary
                 )
             }
 
             Text(
-                text = "أدخل اسم المستخدم وكلمة المرور لتشغيل التطبيق",
+                text = stringResource(R.string.login_card_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary
             )
@@ -340,8 +344,8 @@ private fun LoginFormCard(
                 value = username,
                 onValueChange = onUsernameChange,
                 enabled = !isSyncing,
-                label = { Text("اسم المستخدم • Username") },
-                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = "Username") },
+                label = { Text(stringResource(R.string.login_username_label)) },
+                leadingIcon = { Icon(Icons.Filled.Person, contentDescription = stringResource(R.string.login_username_label)) },
                 singleLine = true,
                 colors = fieldColors,
                 shape = RoundedCornerShape(14.dp),
@@ -362,8 +366,8 @@ private fun LoginFormCard(
                 value = password,
                 onValueChange = onPasswordChange,
                 enabled = !isSyncing,
-                label = { Text("كلمة المرور • Password") },
-                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = "Password") },
+                label = { Text(stringResource(R.string.login_password_label)) },
+                leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.login_password_label)) },
                 trailingIcon = {
                     IconButton(
                         onClick = onTogglePasswordVisible,
@@ -371,7 +375,7 @@ private fun LoginFormCard(
                     ) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Hide Password" else "Show Password",
+                            contentDescription = stringResource(if (passwordVisible) R.string.login_hide_password else R.string.login_show_password),
                             tint = TextSecondary
                         )
                     }
@@ -454,7 +458,7 @@ private fun LoginFormCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "جاري التحقق وتحميل القنوات...",
+                        text = stringResource(R.string.login_verifying_loading),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 } else {
@@ -465,7 +469,7 @@ private fun LoginFormCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "دخول • Sign In",
+                        text = stringResource(R.string.login_submit_button),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }

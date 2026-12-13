@@ -2,8 +2,10 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.local.CategoryEntity
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
@@ -78,6 +80,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val database = UniversalTvDatabase.getInstance(application)
     private val preferences = PreferencesManager(application)
     private val repository = IptvRepository(application, database.universalTvDao(), preferences)
+
+    private fun appStr(@StringRes resId: Int, vararg args: Any): String =
+        getApplication<Application>().getString(resId, *args)
+
+    private fun contentTypeDisplayName(contentType: String): String = when (contentType) {
+        ContentType.LIVE -> appStr(R.string.live_tv)
+        ContentType.MOVIE -> appStr(R.string.movies)
+        ContentType.SERIES -> appStr(R.string.series)
+        else -> contentType
+    }
 
     init {
         PlaybackDataSourceFactory.warmupAsync()
@@ -263,7 +275,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setParentalPin(pin: String) {
         viewModelScope.launch {
             preferences.setParentalPin(pin)
-            _uiMessages.tryEmit("Parental Control PIN saved & enabled.")
+            _uiMessages.tryEmit(appStr(R.string.msg_pin_saved))
         }
     }
 
@@ -277,7 +289,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferences.clearParentalPin()
             _unlockedSessionCategories.value = emptySet()
-            _uiMessages.tryEmit("Parental Control PIN removed.")
+            _uiMessages.tryEmit(appStr(R.string.msg_pin_removed))
         }
     }
 
@@ -298,7 +310,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setPreferredLiveFormat(format: String) {
         viewModelScope.launch {
             preferences.setPreferredLiveFormat(format)
-            _uiMessages.tryEmit("Live stream format set to .$format. Refresh Live TV to apply.")
+            _uiMessages.tryEmit(appStr(R.string.msg_live_format_updated, format))
         }
     }
 
@@ -313,7 +325,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAppTheme(theme: AppTheme) {
         viewModelScope.launch {
             preferences.setAppTheme(theme.id)
-            _uiMessages.tryEmit("Theme applied: ${theme.displayName}")
+            _uiMessages.tryEmit(appStr(R.string.msg_theme_applied, theme.localizedName(getApplication())))
         }
     }
 
@@ -326,7 +338,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setPlayerEngineMode(mode: PlayerEngineMode) {
         viewModelScope.launch {
             preferences.setPlayerEngineMode(mode.id)
-            _uiMessages.tryEmit("Player Engine: ${mode.label}")
+            _uiMessages.tryEmit(appStr(R.string.msg_player_engine_set, mode.localizedLabel(getApplication())))
         }
     }
 
@@ -340,7 +352,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         addXtreamAccount(
-            profileName = "UNIVERSAL TV",
+            profileName = appStr(R.string.app_name),
             serverUrl = NetworkClientFactory.EMBEDDED_SERVER_HOST,
             username = username,
             password = password,
@@ -355,7 +367,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _unlockedSessionCategories.value = emptySet()
             _syncState.value = SyncState.Idle
             repository.logoutActiveSource()
-            _uiMessages.tryEmit("تم تسجيل الخروج بنجاح.")
+            _uiMessages.tryEmit(appStr(R.string.msg_logged_out))
         }
     }
 
@@ -367,18 +379,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Connecting & verifying Xtream account...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_xtream_connecting))
             val result = repository.addXtreamAccount(profileName, serverUrl, username, password) { progress ->
                 _syncState.value = SyncState.Syncing(progress)
             }
             result.fold(
                 onSuccess = { src ->
-                    _syncState.value = SyncState.Success("Connected to ${src.name}")
-                    _uiMessages.tryEmit("Xtream Codes synced: ${src.name}")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_xtream_connected, src.name))
+                    _uiMessages.tryEmit(appStr(R.string.msg_xtream_synced, src.name))
                     onComplete(true)
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "Failed to connect to Xtream server."
+                    val msg = err.message ?: appStr(R.string.msg_xtream_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                     onComplete(false)
@@ -394,18 +406,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Downloading M3U playlist...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_m3u_downloading))
             val result = repository.addM3uFromUrl(playlistName, m3uUrl, epgUrl) { progress ->
                 _syncState.value = SyncState.Syncing(progress)
             }
             result.fold(
                 onSuccess = { src ->
-                    _syncState.value = SyncState.Success("Loaded M3U: ${src.name}")
-                    _uiMessages.tryEmit("M3U loaded: ${src.name}")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_m3u_loaded_status, src.name))
+                    _uiMessages.tryEmit(appStr(R.string.msg_m3u_loaded_toast, src.name))
                     onComplete(true)
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "Failed to load M3U URL."
+                    val msg = err.message ?: appStr(R.string.msg_m3u_url_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                     onComplete(false)
@@ -421,18 +433,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Reading local M3U file...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_m3u_reading_file))
             val result = repository.addM3uFromFileUri(playlistName, uri, epgUrl) { progress ->
                 _syncState.value = SyncState.Syncing(progress)
             }
             result.fold(
                 onSuccess = { src ->
-                    _syncState.value = SyncState.Success("Imported ${src.name}")
-                    _uiMessages.tryEmit("Local M3U imported: ${src.name}")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_m3u_imported_status, src.name))
+                    _uiMessages.tryEmit(appStr(R.string.msg_m3u_imported_toast, src.name))
                     onComplete(true)
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "Failed to import M3U file."
+                    val msg = err.message ?: appStr(R.string.msg_m3u_file_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                     onComplete(false)
@@ -448,18 +460,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         onComplete: (Boolean) -> Unit = {}
     ) {
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Parsing M3U playlist text...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_m3u_parsing_text))
             val result = repository.addM3uFromText(playlistName, rawText, epgUrl) { progress ->
                 _syncState.value = SyncState.Syncing(progress)
             }
             result.fold(
                 onSuccess = { src ->
-                    _syncState.value = SyncState.Success("Imported ${src.name}")
-                    _uiMessages.tryEmit("Playlist imported: ${src.name}")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_m3u_imported_status, src.name))
+                    _uiMessages.tryEmit(appStr(R.string.msg_playlist_imported_toast, src.name))
                     onComplete(true)
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "Could not parse M3U text."
+                    val msg = err.message ?: appStr(R.string.msg_m3u_text_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                     onComplete(false)
@@ -470,20 +482,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshContentType(contentType: String) {
         val src = activeSource.value ?: run {
-            _uiMessages.tryEmit("No active playlist. Add an Xtream account or M3U first.")
+            _uiMessages.tryEmit(appStr(R.string.msg_no_active_playlist))
             return
         }
+        val label = contentTypeDisplayName(contentType)
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Refreshing $contentType...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_refreshing_type, label))
             repository.refreshContentType(src, contentType) { progress ->
                 _syncState.value = SyncState.Syncing(progress)
             }.fold(
                 onSuccess = {
-                    _syncState.value = SyncState.Success("$contentType updated.")
-                    _uiMessages.tryEmit("$contentType refreshed successfully.")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_updated_type, label))
+                    _uiMessages.tryEmit(appStr(R.string.msg_refreshed_type, label))
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "Refresh failed."
+                    val msg = err.message ?: appStr(R.string.msg_refresh_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                 }
@@ -493,18 +506,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncEpg(overrideUrl: String? = null) {
         val src = activeSource.value ?: run {
-            _uiMessages.tryEmit("Connect a playlist before syncing EPG.")
+            _uiMessages.tryEmit(appStr(R.string.msg_connect_before_epg))
             return
         }
         viewModelScope.launch {
-            _syncState.value = SyncState.Syncing("Syncing XMLTV EPG guide...")
+            _syncState.value = SyncState.Syncing(appStr(R.string.msg_syncing_epg))
             repository.syncEpgXmltv(src, overrideUrl).fold(
                 onSuccess = { count ->
-                    _syncState.value = SyncState.Success("Synced $count EPG programs.")
-                    _uiMessages.tryEmit("EPG updated ($count programs loaded).")
+                    _syncState.value = SyncState.Success(appStr(R.string.msg_synced_epg_count, count))
+                    _uiMessages.tryEmit(appStr(R.string.msg_epg_updated_toast, count))
                 },
                 onFailure = { err ->
-                    val msg = err.message ?: "EPG sync failed."
+                    val msg = err.message ?: appStr(R.string.msg_epg_failed)
                     _syncState.value = SyncState.Error(msg)
                     _uiMessages.tryEmit(msg)
                 }
@@ -542,7 +555,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val src = activeSource.value ?: return
         viewModelScope.launch {
             repository.addReminder(src.id, channel, program)
-            _uiMessages.tryEmit("Reminder set for ${program.title}")
+            _uiMessages.tryEmit(appStr(R.string.msg_reminder_set, program.title))
         }
     }
 

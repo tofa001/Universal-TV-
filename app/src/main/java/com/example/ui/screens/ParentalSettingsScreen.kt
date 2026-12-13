@@ -52,10 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.CategoryEntity
+import com.example.data.local.ContentType
 import com.example.data.local.UserSettings
 import com.example.player.IjkIptvPlayerEngine
 import com.example.player.PlaybackDataSourceFactory
@@ -123,12 +126,12 @@ fun ParentalSettingsScreen(
                     onClick = onBack,
                     modifier = Modifier.testTag("settings_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 Icon(Icons.Filled.Settings, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Settings & Parental Control",
+                    text = stringResource(R.string.settings_parental_control),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary
                 )
@@ -151,14 +154,14 @@ fun ParentalSettingsScreen(
                                 Icon(Icons.Filled.Palette, contentDescription = null, tint = ElectricCyan)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "App Theme • المظهر",
+                                    text = stringResource(R.string.app_theme_header),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = ElectricCyan
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Choose between Algérie, Goldy, or Spacial",
+                                text = stringResource(R.string.app_theme_subtitle),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -177,10 +180,22 @@ fun ParentalSettingsScreen(
                     val ffmpegReady = remember { PlaybackDataSourceFactory.isFfmpegAvailable() }
                     val ijkReady = remember { IjkIptvPlayerEngine.isIjkAvailable() }
                     val activeDecoderLabel = when (activeMode) {
-                        PlayerEngineMode.AUTO -> if (ffmpegReady) "HW Video + FFmpeg Audio (AUTO IJK Failover)" else "HW MediaCodec (AUTO)"
-                        PlayerEngineMode.EXO_HARDWARE -> "MediaCodec Hardware Only"
-                        PlayerEngineMode.EXO_FFMPEG -> if (ffmpegReady) "Hardware + FFmpeg Audio Extension" else "FFmpeg Extension Unavailable"
-                        PlayerEngineMode.IJK_PLAYER -> if (ijkReady) "MediaCodec HW / FFmpeg 5.1 SW + OpenSSL 3" else "IJK Native Libraries Unavailable"
+                        PlayerEngineMode.AUTO -> if (ffmpegReady) {
+                            stringResource(R.string.decoder_desc_auto_ffmpeg)
+                        } else {
+                            stringResource(R.string.decoder_desc_auto_hw)
+                        }
+                        PlayerEngineMode.EXO_HARDWARE -> stringResource(R.string.decoder_desc_exo_hw)
+                        PlayerEngineMode.EXO_FFMPEG -> if (ffmpegReady) {
+                            stringResource(R.string.decoder_desc_exo_ffmpeg)
+                        } else {
+                            stringResource(R.string.decoder_desc_exo_ffmpeg_unavail)
+                        }
+                        PlayerEngineMode.IJK_PLAYER -> if (ijkReady) {
+                            stringResource(R.string.decoder_desc_ijk)
+                        } else {
+                            stringResource(R.string.decoder_desc_ijk_unavail)
+                        }
                     }
 
                     Surface(
@@ -194,14 +209,14 @@ fun ParentalSettingsScreen(
                                 Icon(Icons.Filled.Memory, contentDescription = null, tint = ElectricCyan)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Player Engine • محرك التشغيل",
+                                    text = stringResource(R.string.player_engine_section_title),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = ElectricCyan
                                 )
                             }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Active: ${activeMode.label} • Decoder: $activeDecoderLabel",
+                                text = stringResource(R.string.player_engine_active_decoder, activeMode.localizedLabel(), activeDecoderLabel),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = TextSecondary
                             )
@@ -218,7 +233,7 @@ fun ParentalSettingsScreen(
                                         selected = isSelected,
                                         enabled = isEnabled,
                                         onClick = { onSetEngineMode(mode) },
-                                        label = { Text(mode.label) },
+                                        label = { Text(mode.localizedLabel()) },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = BroadcastBlue,
                                             selectedLabelColor = TextPrimary,
@@ -234,7 +249,7 @@ fun ParentalSettingsScreen(
 
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = activeMode.description,
+                                text = activeMode.localizedDescription(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
@@ -249,7 +264,7 @@ fun ParentalSettingsScreen(
                                     border = BorderStroke(1.dp, if (ffmpegReady) LiveEmerald.copy(alpha = 0.5f) else SeriesAmber)
                                 ) {
                                     Text(
-                                        text = if (ffmpegReady) "FFmpeg Decoder: Active" else "FFmpeg Decoder: Unavailable",
+                                        text = stringResource(if (ffmpegReady) R.string.ffmpeg_decoder_active else R.string.ffmpeg_decoder_unavail),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (ffmpegReady) LiveEmerald else SeriesAmber,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -261,7 +276,7 @@ fun ParentalSettingsScreen(
                                     border = BorderStroke(1.dp, if (ijkReady) LiveEmerald.copy(alpha = 0.5f) else LockRose)
                                 ) {
                                     Text(
-                                        text = if (ijkReady) "IJK Engine: Ready (TLS 1.3 + 16KB)" else "IJK Engine: Unavailable",
+                                        text = stringResource(if (ijkReady) R.string.ijk_engine_ready else R.string.ijk_engine_unavail),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (ijkReady) LiveEmerald else LockRose,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -270,7 +285,7 @@ fun ParentalSettingsScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Quad Multi-Screen stays locked on Media3 ExoPlayer for stability.",
+                                text = stringResource(R.string.quad_exo_locked_note),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TextMuted
                             )
@@ -287,10 +302,10 @@ fun ParentalSettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Stream & EPG Preferences", style = MaterialTheme.typography.titleLarge, color = ElectricCyan)
+                            Text(stringResource(R.string.stream_epg_preferences), style = MaterialTheme.typography.titleLarge, color = ElectricCyan)
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            Text("Xtream Live Stream Format", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(stringResource(R.string.xtream_live_stream_format), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 listOf("m3u8" to "HLS (.m3u8)", "ts" to "MPEG-TS (.ts)").forEach { (fmt, label) ->
@@ -309,8 +324,9 @@ fun ParentalSettingsScreen(
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))
+                            val shiftStr = if (settings.epgTimeShiftHours >= 0) "+${settings.epgTimeShiftHours}" else "${settings.epgTimeShiftHours}"
                             Text(
-                                text = "EPG Time Shift: ${if (settings.epgTimeShiftHours >= 0) "+${settings.epgTimeShiftHours}" else settings.epgTimeShiftHours} hours",
+                                text = stringResource(R.string.epg_time_shift_hours, shiftStr),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
@@ -346,7 +362,7 @@ fun ParentalSettingsScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Filled.Security, contentDescription = null, tint = LockRose)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Parental Control", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                                    Text(stringResource(R.string.parental_control), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                                 }
                                 if (settings.hasParentalPin && isParentalSettingsUnlocked) {
                                     Switch(
@@ -365,7 +381,7 @@ fun ParentalSettingsScreen(
 
                             if (!isParentalSettingsUnlocked) {
                                 Text(
-                                    text = "Parental Control is PIN-protected. Unlock to modify PIN or locked categories.",
+                                    text = stringResource(R.string.parental_pin_protected_desc),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary
                                 )
@@ -377,7 +393,7 @@ fun ParentalSettingsScreen(
                                 ) {
                                     Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Enter PIN to Manage Parental Controls")
+                                    Text(stringResource(R.string.enter_pin_manage_parental))
                                 }
                             } else {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -388,7 +404,7 @@ fun ParentalSettingsScreen(
                                             .weight(1f)
                                             .testTag("setup_pin_button")
                                     ) {
-                                        Text(if (settings.hasParentalPin) "Change 4-Digit PIN" else "Set 4-Digit PIN")
+                                        Text(stringResource(if (settings.hasParentalPin) R.string.change_pin_btn else R.string.set_pin_btn))
                                     }
                                     if (settings.hasParentalPin) {
                                         OutlinedButton(
@@ -396,7 +412,7 @@ fun ParentalSettingsScreen(
                                             border = BorderStroke(1.dp, LockRose),
                                             modifier = Modifier.testTag("remove_pin_button")
                                         ) {
-                                            Text("Remove PIN", color = LockRose)
+                                            Text(stringResource(R.string.remove_pin_btn), color = LockRose)
                                         }
                                     }
                                 }
@@ -406,14 +422,14 @@ fun ParentalSettingsScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 ToggleSettingRow(
-                                    title = "Auto-Lock Adult & 18+ Categories",
-                                    subtitle = "Automatically protect categories matching adult keywords",
+                                    title = stringResource(R.string.auto_lock_adult_title),
+                                    subtitle = stringResource(R.string.auto_lock_adult_sub),
                                     checked = settings.autoLockAdultCategories,
                                     onCheckedChange = onSetAutoLockAdult
                                 )
                                 ToggleSettingRow(
-                                    title = "Hide Locked Categories",
-                                    subtitle = "Completely hide locked categories instead of showing a padlock",
+                                    title = stringResource(R.string.hide_locked_title),
+                                    subtitle = stringResource(R.string.hide_locked_sub),
                                     checked = settings.hideLockedCategories,
                                     onCheckedChange = onSetHideLocked
                                 )
@@ -424,7 +440,7 @@ fun ParentalSettingsScreen(
                                     border = BorderStroke(1.dp, NavyBorder),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Re-Lock All Temporarily Unlocked Categories", color = SeriesAmber)
+                                    Text(stringResource(R.string.relock_temp_unlocked_btn), color = SeriesAmber)
                                 }
                             }
                         }
@@ -434,7 +450,7 @@ fun ParentalSettingsScreen(
                 if (isParentalSettingsUnlocked && categories.isNotEmpty()) {
                     item {
                         Text(
-                            text = "Lock Specific Categories (${categories.size})",
+                            text = stringResource(R.string.lock_specific_categories, categories.size),
                             style = MaterialTheme.typography.titleMedium,
                             color = ElectricCyan,
                             modifier = Modifier.padding(top = 4.dp)
@@ -448,6 +464,11 @@ fun ParentalSettingsScreen(
                     items(filtered, key = { it.id }) { cat ->
                         val isLocked = settings.lockedCategoryKeys.contains(cat.id) ||
                             (settings.autoLockAdultCategories && cat.isAdultHint)
+                        val typeLabel = when (cat.contentType) {
+                            ContentType.MOVIE -> stringResource(R.string.movies)
+                            ContentType.SERIES -> stringResource(R.string.series)
+                            else -> stringResource(R.string.live_tv)
+                        }
                         Surface(
                             onClick = { onToggleCategoryLock(cat.id) },
                             shape = RoundedCornerShape(12.dp),
@@ -468,14 +489,14 @@ fun ParentalSettingsScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = cat.contentType,
+                                        text = typeLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = TextMuted
                                     )
                                 }
                                 Icon(
                                     imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                                    contentDescription = if (isLocked) "Locked" else "Unlocked",
+                                    contentDescription = stringResource(if (isLocked) R.string.locked else R.string.unlocked),
                                     tint = if (isLocked) LockRose else LiveEmerald
                                 )
                             }
@@ -488,8 +509,8 @@ fun ParentalSettingsScreen(
 
     if (showCreatePinDialog) {
         ParentalPinDialog(
-            title = if (settings.hasParentalPin) "Set New PIN" else "Create Parental PIN",
-            subtitle = "Choose a 4-digit PIN to protect restricted categories.",
+            title = stringResource(if (settings.hasParentalPin) R.string.set_new_pin_title else R.string.create_pin_title),
+            subtitle = stringResource(R.string.choose_pin_subtitle),
             isCreatingPin = true,
             onDismiss = { showCreatePinDialog = false },
             onPinSubmitted = { pin ->
@@ -503,8 +524,8 @@ fun ParentalSettingsScreen(
 
     if (showVerifyToAccessDialog) {
         ParentalPinDialog(
-            title = "Unlock Parental Control",
-            subtitle = "Enter your current 4-digit PIN.",
+            title = stringResource(R.string.unlock_parental_title),
+            subtitle = stringResource(R.string.enter_current_pin_subtitle),
             onDismiss = { showVerifyToAccessDialog = false },
             onPinSubmitted = { pin ->
                 if (onVerifyPin(pin)) {

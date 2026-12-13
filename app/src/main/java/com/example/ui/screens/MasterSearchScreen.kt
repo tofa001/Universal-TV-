@@ -39,9 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.local.ChannelEntity
 import com.example.data.local.ContentType
 import com.example.data.local.EpgProgramEntity
@@ -68,7 +70,7 @@ fun MasterSearchScreen(
     onBack: () -> Unit,
     onSelectChannel: (ChannelEntity) -> Unit
 ) {
-    val timeFormat = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.US) }
+    val timeFormat = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()) }
 
     BroadcastBackground {
         Column(
@@ -88,17 +90,17 @@ fun MasterSearchScreen(
                     onClick = onBack,
                     modifier = Modifier.testTag("search_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = { Text("Search Live TV, Movies, Series, or EPG...", color = TextMuted) },
+                    placeholder = { Text(stringResource(R.string.search_placeholder), color = TextMuted) },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = ElectricCyan) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { onQueryChange("") }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear), tint = TextMuted)
                             }
                         }
                     },
@@ -119,7 +121,7 @@ fun MasterSearchScreen(
             if (query.trim().length < 2) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Type at least 2 characters to search channels, VOD, and TV guide.",
+                        text = stringResource(R.string.search_min_chars_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary
                     )
@@ -127,7 +129,7 @@ fun MasterSearchScreen(
             } else if (channelResults.isEmpty() && epgResults.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "No results matching \"$query\".",
+                        text = stringResource(R.string.search_no_results, query),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextMuted
                     )
@@ -140,7 +142,7 @@ fun MasterSearchScreen(
                     if (channelResults.isNotEmpty()) {
                         item {
                             Text(
-                                text = "Channels & On-Demand (${channelResults.size})",
+                                text = stringResource(R.string.search_channels_header, channelResults.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = ElectricCyan
                             )
@@ -196,8 +198,13 @@ fun MasterSearchScreen(
                                                 shape = RoundedCornerShape(5.dp),
                                                 color = badgeColor.copy(alpha = 0.2f)
                                             ) {
+                                                val typeLabel = when (item.contentType) {
+                                                    ContentType.MOVIE -> stringResource(R.string.movies)
+                                                    ContentType.SERIES -> stringResource(R.string.series)
+                                                    else -> stringResource(R.string.live_tv)
+                                                }
                                                 Text(
-                                                    text = item.contentType,
+                                                    text = typeLabel,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = badgeColor,
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -213,7 +220,7 @@ fun MasterSearchScreen(
                                             )
                                         }
                                     }
-                                    Icon(Icons.Filled.PlayArrow, contentDescription = "Open", tint = ElectricCyan)
+                                    Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.open), tint = ElectricCyan)
                                 }
                             }
                         }
@@ -223,7 +230,7 @@ fun MasterSearchScreen(
                         item {
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "EPG Program Schedule (${epgResults.size})",
+                                text = stringResource(R.string.search_epg_header, epgResults.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = SeriesAmber
                             )

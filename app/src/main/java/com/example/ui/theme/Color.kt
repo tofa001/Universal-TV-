@@ -1,30 +1,52 @@
 package com.example.ui.theme
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.example.R
 
 enum class AppTheme(
     val id: String,
     val displayName: String,
-    val subtitle: String
+    val subtitle: String,
+    @StringRes val nameRes: Int,
+    @StringRes val subtitleRes: Int
 ) {
     ALGERIE(
         id = "algerie",
         displayName = "Algérie",
-        subtitle = "الأخضر والأبيض والأحمر • Flag"
+        subtitle = "Emerald Green, White & Red",
+        nameRes = R.string.theme_algerie_name,
+        subtitleRes = R.string.theme_algerie_sub
     ),
     GOLDY(
         id = "goldy",
         displayName = "Goldy",
-        subtitle = "الذهبي الفاخر • 24K Gold"
+        subtitle = "Luxury 24K Gold",
+        nameRes = R.string.theme_goldy_name,
+        subtitleRes = R.string.theme_goldy_sub
     ),
     SPACIAL(
         id = "spacial",
         displayName = "Spacial",
-        subtitle = "الفضاء الخارجي • Deep Space"
+        subtitle = "Deep Space Cosmos",
+        nameRes = R.string.theme_spacial_name,
+        subtitleRes = R.string.theme_spacial_sub
     );
+
+    fun localizedName(context: Context): String = context.getString(nameRes)
+
+    fun localizedSubtitle(context: Context): String = context.getString(subtitleRes)
+
+    @Composable
+    fun localizedName(): String = stringResource(nameRes)
+
+    @Composable
+    fun localizedSubtitle(): String = stringResource(subtitleRes)
 
     companion object {
         fun fromId(id: String?): AppTheme {

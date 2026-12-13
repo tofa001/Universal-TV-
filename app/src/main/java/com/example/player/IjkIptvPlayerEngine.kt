@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -158,7 +159,7 @@ class IjkIptvPlayerEngine(
             _state.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = "IJK native libraries are unavailable on this device ABI.",
+                    errorMessage = appContext.getString(R.string.err_ijk_libs_unavailable),
                     errorCategory = StreamErrorCategory.DECODER
                 )
             }
@@ -170,7 +171,7 @@ class IjkIptvPlayerEngine(
             _state.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = "Stream URL is empty for this channel.",
+                    errorMessage = appContext.getString(R.string.err_stream_url_empty),
                     errorCategory = StreamErrorCategory.CONTAINER_FORMAT
                 )
             }
@@ -206,7 +207,10 @@ class IjkIptvPlayerEngine(
             _state.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = "Failed to initialize IJK Player: ${err.localizedMessage ?: "native error"}",
+                    errorMessage = appContext.getString(
+                        R.string.err_ijk_init_failed,
+                        err.localizedMessage ?: "native error"
+                    ),
                     errorCategory = StreamErrorCategory.DECODER
                 )
             }
@@ -278,29 +282,28 @@ class IjkIptvPlayerEngine(
             when (what) {
                 IMediaPlayer.MEDIA_INFO_BUFFERING_START -> {
                     val startPos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
-                    bufferingController.onBufferingStarted(playbackSessionId)
-                    // Verify before the 700ms reveal threshold whether IJK's media clock is still advancing
+                    bufferingController.onBufferingStarted(playbackSessionId, currentPositionMs = startPos)
+                    // Verify before the 700ms reveal threshold whether IJK's playback clock keeps advancing
                     // (live TS/M3U8 streams often fire MEDIA_INFO_BUFFERING_START while audio/video keep playing).
                     bufferingVerifyJob?.cancel()
                     bufferingVerifyJob = scope.launch {
                         delay(280L)
                         if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@launch
                         val midPos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
-                        if (midPos > startPos + 40L) {
+                        if (midPos > startPos + 100L) {
                             bufferingController.onPlaybackReady(playbackSessionId)
                             return@launch
                         }
                         delay(280L)
                         if (mp !== ijkPlayer || playbackSessionId != activeLoadSessionId) return@launch
                         val latePos = runCatching { mp.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
-                        if (latePos > startPos + 60L) {
+                        if (latePos > startPos + 100L) {
                             bufferingController.onPlaybackReady(playbackSessionId)
                         }
                     }
                     true
                 }
                 IMediaPlayer.MEDIA_INFO_BUFFERING_END,
-                IMediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START,
                 IMediaPlayer.MEDIA_INFO_AUDIO_RENDERING_START -> {
                     bufferingVerifyJob?.cancel()
                     bufferingController.onPlaybackReady(playbackSessionId)
@@ -348,7 +351,7 @@ class IjkIptvPlayerEngine(
             _state.update {
                 it.copy(
                     isBuffering = false,
-                    errorMessage = err.localizedMessage ?: "IJK unable to open stream URI.",
+                    errorMessage = err.localizedMessage ?: appContext.getString(R.string.err_ijk_open_uri),
                     errorCategory = StreamErrorCategory.NETWORK
                 )
             }
@@ -440,22 +443,22 @@ class IjkIptvPlayerEngine(
             IMediaPlayer.MEDIA_ERROR_TIMED_OUT,
             IMediaPlayer.MEDIA_ERROR_SERVER_DIED -> Triple(
                 StreamErrorCategory.NETWORK,
-                "IJK network timeout or connection interrupted ($what / $extra).",
+                appContext.getString(R.string.err_ijk_network_timeout, what, extra),
                 true
             )
             IMediaPlayer.MEDIA_ERROR_MALFORMED -> Triple(
                 StreamErrorCategory.CONTAINER_FORMAT,
-                "Malformed stream container or manifest ($what / $extra).",
+                appContext.getString(R.string.err_ijk_malformed, what, extra),
                 false
             )
             IMediaPlayer.MEDIA_ERROR_UNSUPPORTED -> Triple(
                 StreamErrorCategory.DECODER,
-                "Unsupported video or audio codec in IJK Player ($what / $extra).",
+                appContext.getString(R.string.err_ijk_unsupported, what, extra),
                 false
             )
             else -> Triple(
                 StreamErrorCategory.UNKNOWN,
-                "IJK Player failed to play stream ($what / $extra).",
+                appContext.getString(R.string.err_ijk_unknown, what, extra),
                 true
             )
         }
@@ -531,7 +534,7 @@ class IjkIptvPlayerEngine(
                             kind = TrackKind.AUDIO,
                             groupIndex = idx,
                             trackIndex = idx,
-                            label = displayLang.ifBlank { "Audio ${audioList.size + 1}" },
+                            label = displayLang.ifBlank { appContext.getString(R.string.track_audio_numbered, audioList.size + 1) },
                             language = lang,
                             codec = codec,
                             isSelected = idx == selectedAudio,
@@ -547,7 +550,7 @@ class IjkIptvPlayerEngine(
                             kind = TrackKind.SUBTITLE,
                             groupIndex = idx,
                             trackIndex = idx,
-                            label = displayLang.ifBlank { "Subtitle ${subList.size + 1}" },
+                            label = displayLang.ifBlank { appContext.getString(R.string.track_subtitle_numbered, subList.size + 1) },
                             language = lang,
                             codec = extractCodecToken(infoLine),
                             isSelected = idx == selectedText,
@@ -678,6 +681,7 @@ class IjkIptvPlayerEngine(
             bufferingController.onPlaybackProgress(
                 isActuallyPlaying = false,
                 currentPositionMs = pos,
+                checkPositionAdvancement = true,
                 sessionId = activeLoadSessionId
             )
             _state.update {

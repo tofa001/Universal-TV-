@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,8 +86,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +102,7 @@ import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.ProgramReminderEntity
+import com.example.data.local.SourceType
 import com.example.data.remote.NetworkClientFactory
 import com.example.recording.RecordedClip
 import com.example.recording.ScreenRecordingState
@@ -264,7 +268,7 @@ fun UniversalTvLogo(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.universal_player_icon_fg),
-                contentDescription = "UNIVERSAL PLAYER Logo",
+                contentDescription = stringResource(R.string.logo_content_description),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -300,7 +304,7 @@ fun UniversalTvLogo(
             }
             if (!compact) {
                 Text(
-                    text = "IPTV STREAMING",
+                    text = stringResource(R.string.brand_subtitle),
                     maxLines = 1,
                     softWrap = false,
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -316,12 +320,13 @@ fun UniversalTvLogo(
 
 @Composable
 fun ParentalPinDialog(
-    title: String = "Enter Parental PIN",
-    subtitle: String = "Enter your 4-digit PIN to unlock restricted content.",
+    title: String = stringResource(R.string.enter_pin),
+    subtitle: String = stringResource(R.string.enter_pin_subtitle),
     isCreatingPin: Boolean = false,
     onDismiss: () -> Unit,
     onPinSubmitted: (String) -> Boolean
 ) {
+    val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var firstPin by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -346,13 +351,13 @@ fun ParentalPinDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
-                        contentDescription = "Parental Lock",
+                        contentDescription = stringResource(R.string.parental_lock_desc),
                         tint = LockRose
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = if (isCreatingPin && firstPin != null) "Confirm New PIN" else title,
+                    text = if (isCreatingPin && firstPin != null) stringResource(R.string.confirm_new_pin) else title,
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
                     textAlign = TextAlign.Center
@@ -360,7 +365,7 @@ fun ParentalPinDialog(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (isCreatingPin && firstPin != null) {
-                        "Re-enter the 4-digit PIN to confirm."
+                        stringResource(R.string.reenter_pin_confirm)
                     } else subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
@@ -418,14 +423,14 @@ fun ParentalPinDialog(
                                         } else if (firstPin == pin) {
                                             onPinSubmitted(pin)
                                         } else {
-                                            errorMsg = "PINs did not match. Try again."
+                                            errorMsg = context.getString(R.string.pins_mismatch_error)
                                             firstPin = null
                                             pin = ""
                                         }
                                     } else {
                                         val ok = onPinSubmitted(pin)
                                         if (!ok) {
-                                            errorMsg = "Incorrect PIN. Try again."
+                                            errorMsg = context.getString(R.string.incorrect_pin_error)
                                             pin = ""
                                         }
                                     }
@@ -455,7 +460,7 @@ fun ParentalPinDialog(
                                         if (key == "DEL") {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                                contentDescription = "Delete",
+                                                contentDescription = stringResource(R.string.delete),
                                                 tint = TextSecondary,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -478,7 +483,7 @@ fun ParentalPinDialog(
                     onClick = onDismiss,
                     modifier = Modifier.testTag("pin_cancel_button")
                 ) {
-                    Text("Cancel", color = TextSecondary)
+                    Text(stringResource(R.string.cancel), color = TextSecondary)
                 }
             }
         }
@@ -496,6 +501,7 @@ fun AddSourceDialog(
     onAddM3uFile: (name: String, uri: Uri, epgUrl: String) -> Unit,
     onAddM3uText: (name: String, text: String, epgUrl: String) -> Unit
 ) {
+    val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Xtream, 1 = M3U
 
     // Xtream fields
@@ -519,7 +525,7 @@ fun AddSourceDialog(
         if (uri != null) {
             selectedFileUri = uri
             if (m3uName.isBlank()) {
-                m3uName = "Local M3U Playlist"
+                m3uName = context.getString(R.string.default_playlist_local_m3u)
             }
         }
     }
@@ -557,12 +563,12 @@ fun AddSourceDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Connect IPTV Source",
+                        text = stringResource(R.string.connect_iptv_source),
                         style = MaterialTheme.typography.headlineMedium,
                         color = TextPrimary
                     )
                     IconButton(onClick = { if (!isSyncing) onDismiss() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
 
@@ -576,13 +582,13 @@ fun AddSourceDialog(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0; validationError = null },
-                        text = { Text("Xtream Codes API") },
+                        text = { Text(stringResource(R.string.xtream_codes_api)) },
                         icon = { Icon(Icons.Filled.Router, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1; validationError = null },
-                        text = { Text("M3U / M3U8") },
+                        text = { Text(stringResource(R.string.m3u_m3u8)) },
                         icon = { Icon(Icons.Filled.Link, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     )
                 }
@@ -593,7 +599,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = xtreamName,
                         onValueChange = { xtreamName = it },
-                        label = { Text("Playlist Name (e.g. Home TV)") },
+                        label = { Text(stringResource(R.string.playlist_name_hint_label)) },
                         singleLine = true,
                         colors = textFieldColors,
                         modifier = Modifier
@@ -604,7 +610,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = xtreamServer,
                         onValueChange = { xtreamServer = it },
-                        label = { Text("Server URL (e.g. http://panel.domain.com:8080)") },
+                        label = { Text(stringResource(R.string.server_url_hint_label)) },
                         singleLine = true,
                         colors = textFieldColors,
                         modifier = Modifier
@@ -615,7 +621,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = xtreamUser,
                         onValueChange = { xtreamUser = it },
-                        label = { Text("Username") },
+                        label = { Text(stringResource(R.string.login_username_label)) },
                         singleLine = true,
                         colors = textFieldColors,
                         modifier = Modifier
@@ -626,7 +632,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = xtreamPass,
                         onValueChange = { xtreamPass = it },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.login_password_label)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         colors = textFieldColors,
@@ -638,7 +644,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = m3uName,
                         onValueChange = { m3uName = it },
-                        label = { Text("Playlist Name") },
+                        label = { Text(stringResource(R.string.playlist_name_label)) },
                         singleLine = true,
                         colors = textFieldColors,
                         modifier = Modifier
@@ -647,7 +653,11 @@ fun AddSourceDialog(
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("M3U URL", "Local File", "Paste M3U").forEachIndexed { idx, label ->
+                        listOf(
+                            stringResource(R.string.m3u_url_tab),
+                            stringResource(R.string.local_file_tab),
+                            stringResource(R.string.paste_m3u_tab)
+                        ).forEachIndexed { idx, label ->
                             val selected = m3uMode == idx
                             OutlinedButton(
                                 onClick = { m3uMode = idx; validationError = null },
@@ -669,7 +679,7 @@ fun AddSourceDialog(
                             OutlinedTextField(
                                 value = m3uUrl,
                                 onValueChange = { m3uUrl = it },
-                                label = { Text("M3U / M3U8 URL (http://...)") },
+                                label = { Text(stringResource(R.string.m3u_url_label)) },
                                 singleLine = true,
                                 colors = textFieldColors,
                                 modifier = Modifier
@@ -696,7 +706,7 @@ fun AddSourceDialog(
                                     Icon(Icons.Filled.FileOpen, contentDescription = null, tint = ElectricCyan)
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Text(
-                                        text = selectedFileUri?.lastPathSegment ?: "Tap to select .m3u or .m3u8 file",
+                                        text = selectedFileUri?.lastPathSegment ?: stringResource(R.string.pick_m3u_prompt),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = TextPrimary,
                                         maxLines = 1,
@@ -709,7 +719,7 @@ fun AddSourceDialog(
                             OutlinedTextField(
                                 value = m3uText,
                                 onValueChange = { m3uText = it },
-                                label = { Text("Paste #EXTM3U playlist content") },
+                                label = { Text(stringResource(R.string.paste_m3u_label)) },
                                 minLines = 4,
                                 maxLines = 7,
                                 colors = textFieldColors,
@@ -724,7 +734,7 @@ fun AddSourceDialog(
                     OutlinedTextField(
                         value = m3uEpgUrl,
                         onValueChange = { m3uEpgUrl = it },
-                        label = { Text("Optional XMLTV EPG URL (.xml / .xml.gz)") },
+                        label = { Text(stringResource(R.string.optional_epg_url_label)) },
                         singleLine = true,
                         colors = textFieldColors,
                         modifier = Modifier
@@ -749,21 +759,21 @@ fun AddSourceDialog(
                         validationError = null
                         if (selectedTab == 0) {
                             if (xtreamServer.isBlank() || xtreamUser.isBlank() || xtreamPass.isBlank()) {
-                                validationError = "Please enter Server URL, Username, and Password."
+                                validationError = context.getString(R.string.validation_xtream_missing)
                             } else {
                                 onAddXtream(xtreamName, xtreamServer, xtreamUser, xtreamPass)
                             }
                         } else {
                             when (m3uMode) {
                                 0 -> if (m3uUrl.isBlank()) {
-                                    validationError = "Please enter a valid M3U URL."
+                                    validationError = context.getString(R.string.validation_m3u_url_missing)
                                 } else {
                                     onAddM3uUrl(m3uName, m3uUrl, m3uEpgUrl)
                                 }
                                 1 -> {
                                     val uri = selectedFileUri
                                     if (uri == null) {
-                                        validationError = "Please pick an .m3u or .m3u8 file."
+                                        validationError = context.getString(R.string.validation_m3u_file_missing)
                                     } else {
                                         onAddM3uFile(m3uName, uri, m3uEpgUrl)
                                     }
@@ -771,7 +781,7 @@ fun AddSourceDialog(
                                 else -> if (!m3uText.contains("#EXTINF", ignoreCase = true) &&
                                     !m3uText.contains("http", ignoreCase = true)
                                 ) {
-                                    validationError = "Please paste valid M3U entries (#EXTINF + stream URL)."
+                                    validationError = context.getString(R.string.validation_m3u_text_invalid)
                                 } else {
                                     onAddM3uText(m3uName, m3uText, m3uEpgUrl)
                                 }
@@ -797,12 +807,12 @@ fun AddSourceDialog(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = syncMessage?.takeIf { it.isNotBlank() } ?: "Syncing Channels & Categories...",
+                            text = syncMessage?.takeIf { it.isNotBlank() } ?: stringResource(R.string.syncing_channels_categories),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     } else {
-                        Text("Connect & Load Channels", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.connect_load_channels), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -820,6 +830,7 @@ fun AccountInfoDialog(
     onSwitchSource: () -> Unit,
     onLogout: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -836,10 +847,10 @@ fun AccountInfoDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = ElectricCyan, modifier = Modifier.size(28.dp))
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text("Account Info", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                        Text(stringResource(R.string.account_info), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -848,23 +859,35 @@ fun AccountInfoDialog(
 
                 if (source == null) {
                     Text(
-                        text = "No active Xtream Codes account or M3U playlist connected.",
+                        text = stringResource(R.string.no_active_source_connected),
                         style = MaterialTheme.typography.bodyLarge,
                         color = TextSecondary
                     )
                 } else {
-                    InfoRow("Profile", source.name)
-                    InfoRow("Source Type", source.type)
-                    InfoRow("Status", source.accountStatus)
-                    InfoRow("Expiration", formatExpirationDate(source.expirationEpochSec))
+                    val localizedType = when (source.type) {
+                        SourceType.XTREAM -> stringResource(R.string.source_type_xtream)
+                        SourceType.M3U_URL -> stringResource(R.string.source_type_m3u_url)
+                        SourceType.M3U_FILE -> stringResource(R.string.source_type_m3u_file)
+                        SourceType.M3U_TEXT -> stringResource(R.string.source_type_m3u_text)
+                        else -> source.type
+                    }
+                    val localizedStatus = when {
+                        source.accountStatus.equals("Active", ignoreCase = true) -> stringResource(R.string.status_active)
+                        source.accountStatus.equals("M3U Active", ignoreCase = true) -> stringResource(R.string.status_m3u_active)
+                        else -> source.accountStatus
+                    }
+                    InfoRow(stringResource(R.string.info_profile), source.name)
+                    InfoRow(stringResource(R.string.info_source_type), localizedType)
+                    InfoRow(stringResource(R.string.info_status), localizedStatus)
+                    InfoRow(stringResource(R.string.info_expiration), formatExpirationDate(context, source.expirationEpochSec))
                     if (source.username.isNotBlank()) {
-                        InfoRow("Username", source.username)
-                        InfoRow("Connections", "${source.activeConnections.ifBlank { "0" }} / ${source.maxConnections.ifBlank { "1" }}")
+                        InfoRow(stringResource(R.string.info_username), source.username)
+                        InfoRow(stringResource(R.string.info_connections), "${source.activeConnections.ifBlank { "0" }} / ${source.maxConnections.ifBlank { "1" }}")
                     }
                     if (source.serverUrl.isNotBlank()) {
-                        InfoRow("Server", source.serverUrl)
+                        InfoRow(stringResource(R.string.info_server), source.serverUrl)
                     }
-                    InfoRow("Catalog", "$liveCount Live • $movieCount Movies • $seriesCount Series")
+                    InfoRow(stringResource(R.string.info_catalog), stringResource(R.string.catalog_summary, liveCount, movieCount, seriesCount))
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -877,7 +900,7 @@ fun AccountInfoDialog(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Manage Playlists & Accounts")
+                    Text(stringResource(R.string.manage_playlists_accounts))
                 }
                 if (source != null && onLogout != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -892,7 +915,7 @@ fun AccountInfoDialog(
                             .fillMaxWidth()
                             .testTag("account_logout_button")
                     ) {
-                        Text("Sign Out • تسجيل الخروج", color = LockRose)
+                        Text(stringResource(R.string.sign_out), color = LockRose)
                     }
                 }
             }
@@ -928,6 +951,7 @@ fun NotificationsDialog(
     onDeleteReminder: (Long) -> Unit,
     onSyncEpg: () -> Unit
 ) {
+    val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -944,10 +968,10 @@ fun NotificationsDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Notifications, contentDescription = null, tint = SeriesAmber)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Alerts & EPG Reminders", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                        Text(stringResource(R.string.alerts_epg_reminders), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
@@ -969,30 +993,30 @@ fun NotificationsDialog(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("EPG Guide Status", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(stringResource(R.string.epg_guide_status), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(
                                     text = if (source.lastSyncedEpgAt > 0L) {
-                                        "Updated ${formatRelativeTime(source.lastSyncedEpgAt)}"
+                                        stringResource(R.string.epg_updated_rel, formatRelativeTime(context, source.lastSyncedEpgAt))
                                     } else {
-                                        "EPG not synced yet"
+                                        stringResource(R.string.epg_not_synced)
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = TextSecondary
                                 )
                             }
                             IconButton(onClick = onSyncEpg) {
-                                Icon(Icons.Filled.Refresh, contentDescription = "Sync EPG", tint = ElectricCyan)
+                                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.sync_epg), tint = ElectricCyan)
                             }
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Text("Pinned Program Reminders", style = MaterialTheme.typography.labelLarge, color = ElectricCyan)
+                Text(stringResource(R.string.pinned_reminders), style = MaterialTheme.typography.labelLarge, color = ElectricCyan)
                 Spacer(modifier = Modifier.height(6.dp))
                 if (reminders.isEmpty()) {
                     Text(
-                        text = "No program reminders set. Tap any upcoming show in the EPG Guide to set a reminder.",
+                        text = stringResource(R.string.no_reminders_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
@@ -1010,7 +1034,7 @@ fun NotificationsDialog(
                                 Text("${rem.channelName} • ${timeFmt.format(Date(rem.startEpochMs))}", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                             }
                             IconButton(onClick = { onDeleteReminder(rem.id) }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Remove", tint = TextMuted)
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove), tint = TextMuted)
                             }
                         }
                     }
@@ -1020,21 +1044,21 @@ fun NotificationsDialog(
     }
 }
 
-fun formatRelativeTime(epochMs: Long): String {
-    if (epochMs <= 0L) return "Never"
+fun formatRelativeTime(context: Context, epochMs: Long): String {
+    if (epochMs <= 0L) return context.getString(R.string.time_never)
     val diffSec = ((System.currentTimeMillis() - epochMs) / 1000L).coerceAtLeast(0L)
     return when {
-        diffSec < 5 -> "1 sec ago"
-        diffSec < 60 -> "$diffSec sec ago"
-        diffSec < 3600 -> "${diffSec / 60} min ago"
-        diffSec < 86400 -> "${diffSec / 3600} hr ago"
-        else -> "${diffSec / 86400} days ago"
+        diffSec < 5 -> context.getString(R.string.time_1_sec_ago)
+        diffSec < 60 -> context.getString(R.string.time_sec_ago, diffSec)
+        diffSec < 3600 -> context.getString(R.string.time_min_ago, diffSec / 60)
+        diffSec < 86400 -> context.getString(R.string.time_hr_ago, diffSec / 3600)
+        else -> context.getString(R.string.time_days_ago, diffSec / 86400)
     }
 }
 
-fun formatExpirationDate(expSec: Long?): String {
-    if (expSec == null || expSec <= 0L) return "Unlimited"
-    val sdf = SimpleDateFormat("MMMM dd, yyyy", Locale.US)
+fun formatExpirationDate(context: Context, expSec: Long?): String {
+    if (expSec == null || expSec <= 0L) return context.getString(R.string.expiration_unlimited)
+    val sdf = SimpleDateFormat("MMMM dd, yyyy", Locale.getDefault())
     return sdf.format(Date(expSec * 1000L))
 }
 
@@ -1102,7 +1126,7 @@ fun ThemeOptionCardsRow(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = theme.displayName,
+                        text = theme.localizedName(),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = previewPalette.textPrimary,
                         maxLines = 1,
@@ -1110,7 +1134,7 @@ fun ThemeOptionCardsRow(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = theme.subtitle,
+                        text = theme.localizedSubtitle(),
                         style = MaterialTheme.typography.labelSmall,
                         color = previewPalette.textSecondary,
                         textAlign = TextAlign.Center,
@@ -1121,7 +1145,7 @@ fun ThemeOptionCardsRow(
                         Spacer(modifier = Modifier.height(6.dp))
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Selected",
+                            contentDescription = stringResource(R.string.selected),
                             tint = previewPalette.electricCyan,
                             modifier = Modifier.size(18.dp)
                         )
@@ -1166,19 +1190,19 @@ fun ThemeSelectorDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Choose App Theme",
+                                text = stringResource(R.string.choose_app_theme),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = TextPrimary
                             )
                             Text(
-                                text = "اختر المظهر المناسب للتطبيق",
+                                text = stringResource(R.string.choose_app_theme_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary
                             )
                         }
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
 
@@ -1242,7 +1266,7 @@ fun FloatingRecordingPill(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "REC ${formatRecordingDuration(elapsedSec)}",
+                text = stringResource(R.string.rec_pill_format, formatRecordingDuration(elapsedSec)),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary,
                 maxLines = 1,
@@ -1263,12 +1287,12 @@ fun FloatingRecordingPill(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Stop,
-                    contentDescription = "Stop Recording",
+                    contentDescription = stringResource(R.string.stop_recording_desc),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Stop",
+                    text = stringResource(R.string.stop),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -1285,7 +1309,7 @@ fun ScreenRecordingDialog(
     onDeleteClip: (RecordedClip) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val dateFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.US) }
+    val dateFmt = remember { SimpleDateFormat("MMM dd, hh:mm a", Locale.getDefault()) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1315,15 +1339,15 @@ fun ScreenRecordingDialog(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Screen Recording",
+                                text = stringResource(R.string.screen_recording_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = TextPrimary
                             )
                             Text(
                                 text = if (state.isRecording) {
-                                    "Recording in progress • ${formatRecordingDuration(state.elapsedSec)}"
+                                    stringResource(R.string.screen_recording_subtitle_active, formatRecordingDuration(state.elapsedSec))
                                 } else {
-                                    "Record channels or shows directly from screen"
+                                    stringResource(R.string.screen_recording_subtitle_idle)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = if (state.isRecording) LockRose else TextSecondary
@@ -1331,7 +1355,7 @@ fun ScreenRecordingDialog(
                         }
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextSecondary)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = TextSecondary)
                     }
                 }
 
@@ -1360,9 +1384,9 @@ fun ScreenRecordingDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (state.isRecording) {
-                            "Stop Recording (${formatRecordingDuration(state.elapsedSec)})"
+                            stringResource(R.string.stop_recording_btn, formatRecordingDuration(state.elapsedSec))
                         } else {
-                            "Start Screen Recording"
+                            stringResource(R.string.start_screen_recording_btn)
                         },
                         fontWeight = FontWeight.Bold
                     )
@@ -1390,7 +1414,7 @@ fun ScreenRecordingDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "Saved Recordings (${state.clips.size})",
+                    text = stringResource(R.string.saved_recordings_count, state.clips.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = ElectricCyan
                 )
@@ -1398,7 +1422,7 @@ fun ScreenRecordingDialog(
 
                 if (state.clips.isEmpty()) {
                     Text(
-                        text = "No recordings yet. Captured videos are saved in Movies/UniversalPlayer.",
+                        text = stringResource(R.string.no_recordings_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted
                     )
@@ -1445,7 +1469,7 @@ fun ScreenRecordingDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.PlayArrow,
-                                            contentDescription = "Play Recording",
+                                            contentDescription = stringResource(R.string.play_recording_desc),
                                             tint = LiveEmerald
                                         )
                                     }
@@ -1458,7 +1482,7 @@ fun ScreenRecordingDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Filled.Delete,
-                                            contentDescription = "Delete Recording",
+                                            contentDescription = stringResource(R.string.delete_recording_desc),
                                             tint = LockRose
                                         )
                                     }

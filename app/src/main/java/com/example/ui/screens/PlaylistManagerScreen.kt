@@ -37,10 +37,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.local.PlaylistSourceEntity
 import com.example.data.local.SourceType
 import com.example.ui.components.BroadcastBackground
@@ -65,6 +68,7 @@ fun PlaylistManagerScreen(
     onSwitchSource: (Long) -> Unit,
     onDeleteSource: (Long) -> Unit
 ) {
+    val context = LocalContext.current
     BroadcastBackground {
         Column(
             modifier = Modifier
@@ -86,12 +90,12 @@ fun PlaylistManagerScreen(
                         .tvFocusHighlight(CircleShape, ElectricCyan, scaleOnFocus = 1.14f, fillOnFocusAlpha = 0.28f)
                         .testTag("playlists_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = TextPrimary)
                 }
                 Icon(Icons.Filled.SwitchAccount, contentDescription = null, tint = ElectricCyan)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Playlists & Accounts",
+                    text = stringResource(R.string.playlists_accounts),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
@@ -106,7 +110,7 @@ fun PlaylistManagerScreen(
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add Source")
+                    Text(stringResource(R.string.add_source))
                 }
             }
 
@@ -115,10 +119,10 @@ fun PlaylistManagerScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.Router, contentDescription = null, tint = ElectricCyan.copy(alpha = 0.6f), modifier = Modifier.size(64.dp))
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("No Playlists Added Yet", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                        Text(stringResource(R.string.no_playlists_yet), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Add an Xtream Codes account or M3U/M3U8 playlist to begin watching.",
+                            text = stringResource(R.string.no_playlists_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -127,7 +131,7 @@ fun PlaylistManagerScreen(
                             onClick = onAddSource,
                             colors = ButtonDefaults.buttonColors(containerColor = BroadcastBlue)
                         ) {
-                            Text("Connect Xtream / M3U")
+                            Text(stringResource(R.string.connect_xtream_m3u))
                         }
                     }
                 }
@@ -175,13 +179,22 @@ fun PlaylistManagerScreen(
                                         )
                                         if (src.isActive) {
                                             Spacer(modifier = Modifier.width(8.dp))
-                                            Icon(Icons.Filled.CheckCircle, contentDescription = "Active", tint = LiveEmerald, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Filled.CheckCircle, contentDescription = stringResource(R.string.active), tint = LiveEmerald, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                     val subtitle = if (src.type == SourceType.XTREAM) {
-                                        "Xtream • User: ${src.username} • Exp: ${formatExpirationDate(src.expirationEpochSec)}"
+                                        stringResource(R.string.playlist_xtream_subtitle, src.username, formatExpirationDate(context, src.expirationEpochSec))
                                     } else {
-                                        "${src.type} • ${src.m3uUrl.ifBlank { "Imported M3U" }}"
+                                        val sourceTypeLabel = when (src.type) {
+                                            SourceType.M3U_URL -> stringResource(R.string.source_type_m3u_url)
+                                            SourceType.M3U_FILE -> stringResource(R.string.source_type_m3u_file)
+                                            else -> stringResource(R.string.source_type_m3u_text)
+                                        }
+                                        stringResource(
+                                            R.string.playlist_m3u_subtitle,
+                                            sourceTypeLabel,
+                                            src.m3uUrl.ifBlank { stringResource(R.string.imported_m3u) }
+                                        )
                                     }
                                     Text(
                                         text = subtitle,
@@ -197,7 +210,7 @@ fun PlaylistManagerScreen(
                                         .size(48.dp)
                                         .tvFocusHighlight(CircleShape, LockRose, scaleOnFocus = 1.12f, fillOnFocusAlpha = 0.24f)
                                 ) {
-                                    Icon(Icons.Filled.Delete, contentDescription = "Delete Source", tint = LockRose)
+                                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_source), tint = LockRose)
                                 }
                             }
                         }
